@@ -1,4 +1,4 @@
-/* Option des notifications dans le panneau ⚙ */
+/* Option des notifications dans Réglages → Jellyflix */
 (function () {
-  window.Jellyflix.settings.toggle({ key: "nf_notif", label: "Notifications de nouveautés (cloche)", order: 60 });
+  window.Jellyflix.settings.toggle({ key: "nf_notif", group: "Notifications", label: "Cloche des nouveautés", desc: "Films et épisodes ajoutés récemment, avec une alerte quand un média arrive", order: 60 });
 })();

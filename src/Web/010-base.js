@@ -4,7 +4,7 @@
    - flag / setFlag : réglages enregistrés dans le navigateur (localStorage)
    - api, esc, has : client Jellyfin, échappement HTML, module installé ?
    - yt : bandes-annonces YouTube sans interface (accueil, aperçu, fiche)
-   - settings : registre des options du panneau ⚙ (chaque module y ajoute les siennes)
+   - settings : registre des options de la page Réglages (chaque module y ajoute les siennes)
    Jellyflix.modules (liste des modules installés) est rempli par le serveur.
    ============================================================ */
 (function () {
@@ -85,11 +85,14 @@
   });
   J.yt = { id: ytId, frame: ytFrame, cmd: ytCmd, size: ytSize };
 
-  /* ---------- Registre du panneau ⚙ ----------
-     toggle   : { key, label, order, reload }  case à cocher (reload: false = sans recharger la page)
-     button   : { id, label, order, onClick }  bouton en bas du panneau
-     shortcut : { key, label, order }          ligne de la liste des raccourcis clavier
-     Une clé déjà enregistrée par un autre module est ignorée. */
+  /* ---------- Registre de la page Réglages (Réglages Jellyfin → Jellyflix) ----------
+     toggle   : { key, label, desc, group, order, reload }  interrupteur ; group = titre de la carte
+                (« Fonctions » par défaut), desc = texte d'aide ; reload: false = s'applique tout de suite,
+                sinon au moment où l'on quitte les réglages (la page est rechargée)
+     button   : { id, label, order, onClick }  bouton de la carte « Raccourcis »
+     shortcut : { key, label, order, run }     touche clavier (affichée dans « Raccourcis clavier »)
+     Une clé déjà enregistrée par un autre module est ignorée.
+     settings.open() ouvre la page Réglages. */
   var reg = { toggle: [], button: [], shortcut: [] }, listeners = [], notifyT = null;
   function add(kind, idKey, o) {
     if (!o || !o[idKey] || reg[kind].some(function (x) { return x[idKey] === o[idKey]; })) return;
@@ -103,6 +106,10 @@
     button: function (o) { add("button", "id", o); },
     shortcut: function (o) { add("shortcut", "key", o); },
     list: function () { return { toggles: sorted(reg.toggle), buttons: sorted(reg.button), shortcuts: sorted(reg.shortcut) }; },
-    onChange: function (fn) { listeners.push(fn); }
+    onChange: function (fn) { listeners.push(fn); },
+    open: function () {
+      var a = J.api(), uid = a && a.getCurrentUserId && a.getCurrentUserId();
+      location.hash = "#/mypreferencesmenu" + (uid ? "?userId=" + uid : "");
+    }
   };
 })();

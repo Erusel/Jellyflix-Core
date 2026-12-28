@@ -5,8 +5,8 @@
   "guid": "dcad1323-649b-4b52-bdc1-303179689b9e",
   "owner": "Erusel",
   "category": "General",
-  "overview": "Base de Jellyflix : charge les modules, panneau de réglages ⚙, lecteur vidéo et notifications",
-  "description": "Indispensable pour tous les modules Jellyflix. Injecte les scripts dans le client web (sans JS Injector), ajoute le panneau ⚙ (couleur d'accent, taille des affiches, options des modules), les raccourcis clavier, le menu de gestion au clic droit, le lecteur vidéo façon Netflix et la cloche des nouveautés.",
+  "overview": "Base de Jellyflix : charge les modules, page Réglages, lecteur vidéo et notifications",
+  "description": "Indispensable pour tous les modules Jellyflix. Injecte les scripts dans le client web (sans JS Injector), refait la page Réglages (couleur d'accent, taille des affiches, options des modules) et les pages de réglages de Jellyfin, ajoute les raccourcis clavier, le menu de gestion au clic droit, le lecteur vidéo façon Netflix et la cloche des nouveautés.",
   "replaces": [
     "lecteur",
     "notifications"

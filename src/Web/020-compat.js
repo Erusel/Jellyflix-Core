@@ -2,6 +2,8 @@
    JELLYFLIX COMPAT - détection du mode d'affichage de Jellyfin 12.x
    Ajoute la classe  html.nf-modern  quand Jellyfin utilise le mode « Modern »
    (barre React / MUI, par défaut depuis la 12.0), sinon  html.nf-legacy.
+   Toutes les pages de l'utilisateur comptent (accueil, bibliothèques, recherche, réglages,
+   profil…) ; pas le tableau de bord, le lecteur ni les pages de connexion.
    Les autres scripts s'en servent pour s'adapter. Aucun message n'est affiché.
    Chargé en premier par Jellyflix Core (avant tous les modules).
    ============================================================ */
@@ -11,9 +13,11 @@
   var html = document.documentElement;
   var pending = false;
 
-  function browseRoute() {
+  // Pages qui n'ont pas la barre de l'utilisateur : connexion, assistant, lecteur, administration
+  function userRoute() {
     var h = location.hash;
-    return h === "" || h === "#/" || /^#\/(home|movies|tv|music|list|details|search|livetv)/.test(h);
+    if (/^#!?\/(video|login|selectserver|addserver|forgotpassword|wizard|start|dashboard|configurationpage)/.test(h)) return false;
+    return !document.body.classList.contains("dashboardDocument");
   }
 
   function detect() {
@@ -22,7 +26,7 @@
     var legacyVisible = !!legacy && legacy.getClientRects().length > 0 && getComputedStyle(legacy).visibility !== "hidden";
     var bar = document.querySelector(".MuiAppBar-root");
     // Modern = barre MUI présente ET ancien en-tête caché (les pages d'administration ne comptent pas)
-    var modern = !!bar && !legacyVisible && browseRoute();
+    var modern = !!bar && !legacyVisible && userRoute();
     html.classList.toggle("nf-modern", modern);
     html.classList.toggle("nf-legacy", !!legacy && legacyVisible);
   }

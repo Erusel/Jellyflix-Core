@@ -5,8 +5,10 @@ Base des plugins **Jellyflix** pour Jellyfin : l'interface façon Netflix, en vr
 Jellyflix Core :
 
 - injecte les scripts de tous les modules Jellyflix installés dans le client web (une seule balise `<script>`, ajoutée à `index.html` par le serveur) ;
-- ajoute le panneau ⚙ en bas à droite : couleur d'accent, taille des affiches, puis les options de chaque module installé ;
-- gère les raccourcis clavier (`/` rechercher, `H` accueil, `?` panneau, plus ceux des modules) et la barre qui devient opaque au scroll ;
+- refait la page **Réglages** de Jellyfin (menu du compte → Réglages) : le profil en tête, puis les réglages Jellyflix (couleur d'accent, taille des affiches, options de chaque module installé, rangées par thème) ;
+- donne à toutes les pages de réglages (Profil, Affichage, Lecture, Sous-titres…) un menu latéral, un titre et une barre « Sauvegarder » qui reste à l'écran ;
+- ajoute une section **Jellyflix** dans le menu du tableau de bord (Réglages Jellyflix, Studio, Planning…) et lui donne les couleurs du thème ;
+- gère les raccourcis clavier (`/` rechercher, `H` accueil, `?` réglages, plus ceux des modules), la barre qui devient opaque au scroll, et bloque le défilement de la page derrière une fenêtre plein écran (plus de double barre de défilement) ;
 - détecte le mode d'affichage de Jellyfin 12 (`html.nf-modern` / `html.nf-legacy`) ;
 - ouvre le menu de gestion natif de Jellyfin au clic droit (ou appui long) sur les cartes, l'aperçu et la fiche Jellyflix ;
 - fournit aux modules un moteur commun pour les bandes-annonces YouTube sans interface ;
@@ -17,7 +19,7 @@ Jellyflix Core :
 
 | Plugin | Contenu |
 |---|---|
-| [Jellyflix Core](https://github.com/Erusel/Jellyflix-Core) | indispensable : chargement des modules, panneau ⚙, raccourcis, clic droit, lecteur vidéo, notifications |
+| [Jellyflix Core](https://github.com/Erusel/Jellyflix-Core) | indispensable : chargement des modules, page Réglages, raccourcis, clic droit, lecteur vidéo, notifications |
 | [Jellyflix Interface](https://github.com/Erusel/Jellyflix-Interface) | barre de navigation, « Surprends-moi », bandeau d'accueil, Top 10, pages Films / Séries, fiche en fenêtre, aperçu au survol, pastilles qualité, intro, animations |
 | [Jellyflix Studio](https://github.com/Erusel/Jellyflix-Studio) | gestionnaire de métadonnées (administrateurs) |
 | [Jellyflix Planning](https://github.com/Erusel/Jellyflix-Planning) | planning des séances entre amis |
@@ -61,7 +63,7 @@ navigateur ──GET /Jellyflix/client.js──▶ scripts de tous les modules, 
 
   | Numéros | Module | Fichiers |
   |---|---|---|
-  | 010 – 040 | Core | outils, compat, panneau ⚙, clic droit |
+  | 010 – 060 | Core | outils, compat, commun, clic droit, page Réglages, tableau de bord |
   | 100 – 320 | Interface | réglages, intro, navigation, accueil |
   | 350 | Core | lecteur |
   | 400 – 420 | Interface | fiche, aperçu, pastilles |
@@ -99,9 +101,12 @@ Requêtes :
 | `Jellyflix.api()` / `Jellyflix.esc(texte)` | client Jellyfin (`window.ApiClient`), échappement HTML |
 | `Jellyflix.toast("…")` | petit message en bas de l'écran |
 | `Jellyflix.yt.id / frame / cmd / size` | bandes-annonces YouTube sans interface |
-| `Jellyflix.settings.toggle({ key, label, order, reload })` | case à cocher du panneau ⚙ (`reload: false` = sans recharger la page) |
-| `Jellyflix.settings.button({ id, label, order, onClick })` | bouton du panneau ⚙ |
-| `Jellyflix.settings.shortcut({ key, label, order, run })` | raccourci clavier (listé dans le panneau) |
+| `Jellyflix.settings.toggle({ key, label, desc, group, order, reload })` | interrupteur de la page Réglages, rangé dans la carte `group` (`reload: false` = s'applique sans recharger la page) |
+| `Jellyflix.settings.button({ id, label, order, onClick })` | bouton de la carte « Raccourcis » de la page Réglages |
+| `Jellyflix.settings.shortcut({ key, label, order, run })` | raccourci clavier (listé dans la page Réglages) |
+| `Jellyflix.settings.open()` | ouvre la page Réglages |
+| `Jellyflix.appearance` | couleur d'accent et taille des affiches : `accent()`, `setAccent(c)`, `density()`, `setDensity(d)` |
+| `Jellyflix.dashboard.link({ id, label, icon, order, run })` | entrée de la section « Jellyflix » du menu du tableau de bord (`icon` : nom Material Icons) |
 
 Les modules communiquent aussi par des fonctions globales, toujours vérifiées avant usage : `nfLayout`, `nfPlayIntro`, `nfStopIntro`, `nfRandom`, `nfHero`, `nfOpenModal`, `nfCloseModal`, `nfPlay`, `nfClosePop`, `nfItemMenu`, `nfStudio`, `nfPlanning`, `nfNotifRefresh`.
 
@@ -113,12 +118,14 @@ Les modules communiquent aussi par des fonctions globales, toujours vérifiées 
 | `src/Bundle/ScriptBundle.cs` | détection des modules, ordre des fichiers, modules remplacés, assemblage du bundle |
 | `src/Api/JellyflixController.cs` | `/Jellyflix/client.js` et `/Jellyflix/Modules` |
 | `src/Pages/config.html` | page *Paramètres* du plugin (liste des modules) |
-| `src/Web/010-base.js` | `window.Jellyflix` : réglages, moteur YouTube, registre du panneau ⚙ |
+| `src/Web/010-base.js` | `window.Jellyflix` : réglages, moteur YouTube, registre des réglages |
 | `src/Web/020-compat.js` | détection du mode Legacy / Modern (`window.nfLayout`) |
-| `src/Web/030-panel.js` | panneau ⚙, toast, raccourcis, barre au scroll |
+| `src/Web/030-commun.js` | toast, couleur d'accent et taille des affiches (`Jellyflix.appearance`), raccourcis, barre au scroll, blocage du défilement derrière les fenêtres plein écran |
 | `src/Web/040-manage.js` | clic droit = menu de gestion natif (`window.nfItemMenu`) |
+| `src/Web/050-reglages.js` | page Réglages, menu latéral des pages de réglages, barre « Sauvegarder » |
+| `src/Web/060-tableau.js` | section « Jellyflix » du tableau de bord (`Jellyflix.dashboard`), couleurs du thème sur l'administration |
 | `src/Web/350-player.js` | le lecteur vidéo (ses réglages sont dans le lecteur lui-même) |
-| `src/Web/800-notif-reglages.js` | option « Notifications de nouveautés » du panneau ⚙ |
+| `src/Web/800-notif-reglages.js` | option « Cloche des nouveautés » de la page Réglages |
 | `src/Web/810-notify.js` | la cloche des notifications (`window.nfNotifRefresh`) |
 
 ## Compiler

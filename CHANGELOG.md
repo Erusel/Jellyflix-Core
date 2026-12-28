@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.3.0] - 2026-12-28
+
+- **Page Réglages refaite** : le bouton ⚙ en bas à droite disparaît. Les réglages Jellyflix sont maintenant dans la page Réglages de Jellyfin (menu du compte → Réglages, ou touche **?**) : profil en tête (photo, « Modifier le profil », « Se déconnecter »), couleur d'accent, taille des affiches, puis les options des modules en cartes (Accueil, Fiches, Navigation, Intro, Notifications…), avec une description pour chacune.
+- Les options qui demandent un rechargement portent la mention « au rechargement » et s'appliquent en quittant les réglages (ou tout de suite avec « Appliquer maintenant »).
+- Toutes les pages de réglages (Profil, Affichage, Accueil, Lecture, Sous-titres, Contrôles, Connexion rapide) ont un menu latéral commun et un titre ; sur téléphone, le menu devient la liste de la page Réglages, avec un lien retour sur chaque page.
+- Barre « Sauvegarder » : dès qu'un champ change, elle reste en bas de l'écran tant que le bouton de Jellyfin n'est pas visible.
+- Profil : la photo est cliquable et « Changer la photo » est toujours proposé.
+- **Plus de double barre de défilement** : quand une fenêtre plein écran est ouverte (accueil Jellyflix, fiche, planning, studio…), la page derrière ne défile plus.
+- Le mode d'affichage Modern est détecté sur toutes les pages de l'utilisateur (réglages, profil…), plus seulement sur les pages de navigation : la barre Jellyflix y est donc aussi.
+- Tableau de bord : section **Jellyflix** dans le menu de gauche (Réglages Jellyflix, et les outils des modules : Studio, Planning) à la place des boutons flottants, et couleurs du thème (le bleu devient rouge ou blanc). Jellyfin n'applique pas le CSS personnalisé à l'administration, d'où ces retouches dans le Core.
+- API : `Jellyflix.settings.toggle` accepte `desc` et `group` ; nouveaux `Jellyflix.settings.open()`, `Jellyflix.appearance` et `Jellyflix.dashboard.link()`.
+- `030-panel.js` devient `030-commun.js` ; nouveaux `050-reglages.js` et `060-tableau.js`.
+
 ## [1.2.0] - 2026-12-28
 
 - Le lecteur vidéo (`350-player.js`) et la cloche des notifications (`800-notif-reglages.js`, `810-notify.js`) font maintenant partie du Core : les plugins Jellyflix Lecteur et Jellyflix Notifications ne sont plus publiés.

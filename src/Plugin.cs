@@ -10,7 +10,7 @@ namespace Jellyflix.Core;
 
 /// <summary>
 /// Jellyflix Core : injecte les scripts Jellyflix dans le client web et fournit
-/// les outils partagés (panneau ⚙, réglages, bandes-annonces, menu de gestion),
+/// les outils partagés (page Réglages, bandes-annonces, menu de gestion),
 /// le lecteur vidéo et la cloche des notifications.
 /// </summary>
 public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
@@ -25,7 +25,7 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override Guid Id => Guid.Parse("dcad1323-649b-4b52-bdc1-303179689b9e");
 
     public override string Description =>
-        "Base de Jellyflix : charge les modules Jellyflix dans le client web, ajoute le panneau de réglages, le lecteur vidéo et les notifications.";
+        "Base de Jellyflix : charge les modules Jellyflix dans le client web, refait la page Réglages, ajoute le lecteur vidéo et les notifications.";
 
     /// <summary>
     /// Anciens plugins réunis dans le Core : s'ils sont encore installés,
