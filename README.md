@@ -16,15 +16,11 @@ Jellyflix Core :
 | Plugin | Contenu |
 |---|---|
 | [Jellyflix Core](https://github.com/Erusel/Jellyflix-Core) | indispensable : chargement des modules, panneau ⚙, raccourcis, clic droit |
-| [Jellyflix Intro](https://github.com/Erusel/Jellyflix-Intro) | animation d'ouverture façon Netflix |
-| [Jellyflix Navigation](https://github.com/Erusel/Jellyflix-Navigation) | barre du haut façon Netflix, « Surprends-moi » |
-| [Jellyflix Accueil](https://github.com/Erusel/Jellyflix-Accueil) | bandeau d'accueil, Top 10, pages Films / Séries |
-| [Jellyflix Fiches](https://github.com/Erusel/Jellyflix-Fiches) | fiche en fenêtre, aperçu au survol, pastilles qualité |
+| [Jellyflix Interface](https://github.com/Erusel/Jellyflix-Interface) | barre de navigation, « Surprends-moi », bandeau d'accueil, Top 10, pages Films / Séries, fiche en fenêtre, aperçu au survol, pastilles qualité, intro, animations |
 | [Jellyflix Lecteur](https://github.com/Erusel/Jellyflix-Lecteur) | lecteur vidéo façon Netflix |
 | [Jellyflix Studio](https://github.com/Erusel/Jellyflix-Studio) | gestionnaire de métadonnées (administrateurs) |
 | [Jellyflix Planning](https://github.com/Erusel/Jellyflix-Planning) | planning des séances entre amis |
 | [Jellyflix Notifications](https://github.com/Erusel/Jellyflix-Notifications) | cloche des nouveautés |
-| [Jellyflix Animations](https://github.com/Erusel/Jellyflix-Animations) | animations fluides partout |
 
 Chaque module est indépendant : installez seulement ceux que vous voulez. Les liens entre modules (lien « Planning » de la barre, crayon « Studio » de la fiche…) n'apparaissent que si le module concerné est installé.
 
@@ -38,7 +34,7 @@ Le style vient du [thème CSS Jellyflix](https://github.com/Erusel/Jellyflix), q
    https://raw.githubusercontent.com/Erusel/Jellyflix-Repository/main/manifest.json
    ```
 
-2. *Catalogue* : installer **Jellyflix Core**, puis les modules voulus.
+2. *Catalogue* : installer **Jellyflix Core**, puis les modules voulus (en général **Jellyflix Interface** au minimum).
 3. Redémarrer Jellyfin, puis recharger la page du navigateur (Ctrl + F5).
 4. Le thème : *Tableau de bord → Général → CSS personnalisé*
 
@@ -47,6 +43,8 @@ Le style vient du [thème CSS Jellyflix](https://github.com/Erusel/Jellyflix), q
    ```
 
 > **Vous utilisiez l'ancien bundle collé dans JS Injector ?** Supprimez-le de JS Injector, sinon tout tourne deux fois. Les réglages de chacun (couleur, options…) sont gardés : ils sont dans le navigateur.
+>
+> **Vous aviez Jellyflix Intro, Navigation, Accueil, Fiches ou Animations (1.0.0) ?** Ils sont réunis dans **Jellyflix Interface**. Installez-le, puis désinstallez les cinq anciens. En attendant, Jellyflix Core 1.1.0 ignore leurs scripts et les signale dans sa page *Paramètres*.
 
 Compatibilité : Jellyfin **10.11** (zip `.11`) et **12.x** (zip `.12`). Jellyfin choisit tout seul la bonne variante dans le catalogue.
 
@@ -58,7 +56,19 @@ navigateur ──GET /Jellyflix/client.js──▶ scripts de tous les modules, 
 ```
 
 - **Injection** : un middleware ASP.NET placé en tête du pipeline modifie uniquement `index.html` du client web. Il fonctionne avec ou sans File Transformation / JS Injector.
-- **Détection des modules** : un plugin Jellyflix est un plugin actif dont la DLL contient des ressources `Jellyflix.web.*.js`. Core les assemble par module, dans l'ordre de la propriété `JellyflixOrder` du plugin (Core = 0, Animations = 90), puis par nom de fichier.
+- **Détection des modules** : un plugin Jellyflix est un plugin actif dont la DLL contient des ressources `Jellyflix.web.*.js`.
+- **Ordre** : les fichiers de tous les modules sont triés ensemble par le numéro qui commence leur nom. La numérotation reprend l'ordre de l'ancien bundle :
+
+  | Numéros | Module | Fichiers |
+  |---|---|---|
+  | 010 – 040 | Core | outils, compat, panneau ⚙, clic droit |
+  | 100 – 320 | Interface | réglages, intro, navigation, accueil |
+  | 350 | Lecteur | lecteur |
+  | 400 – 420 | Interface | fiche, aperçu, pastilles |
+  | 600 / 700 / 800 | Studio / Planning / Notifications | |
+  | 900 | Interface | animations (en dernier, pour s'appliquer à tout) |
+
+- **Remplacement** : un plugin peut lister dans sa propriété `JellyflixReplaces` les anciens modules qu'il remplace ; s'ils sont encore installés, leurs scripts ne sont pas chargés.
 - **Isolation** : chaque fichier est entouré d'un `try / catch` ; une erreur dans un module est affichée dans la console (`[Jellyflix] module/fichier`) sans bloquer les autres.
 - **Cache** : le bundle est calculé une fois au démarrage ; son empreinte (`?v=`) change dès qu'un module change, ce qui force le navigateur à le recharger.
 
@@ -67,12 +77,12 @@ Requêtes :
 | Requête | Accès | Rôle |
 |---|---|---|
 | `GET /Jellyflix/client.js` | tout le monde (aussi la page de connexion) | le bundle de scripts |
-| `GET /Jellyflix/Modules` | administrateurs | modules détectés (aussi visibles dans *Extensions → Jellyflix Core → Paramètres*) |
+| `GET /Jellyflix/Modules` | administrateurs | modules détectés, y compris ceux qui sont remplacés (aussi visibles dans *Extensions → Jellyflix Core → Paramètres*) |
 
 ## Écrire un module
 
-1. Un plugin Jellyfin classique (`BasePlugin<PluginConfiguration>`), avec une propriété publique `public int JellyflixOrder => 55;`.
-2. Les scripts dans `src/Web/*.js`, intégrés à la DLL :
+1. Un plugin Jellyfin classique, qui hérite de `BasePlugin<PluginConfiguration>` (la version sans configuration ne s'initialise pas dans Jellyfin).
+2. Les scripts dans `src/Web/`, nommés avec leur place dans le bundle (`550-mon-module.js`), intégrés à la DLL :
 
    ```xml
    <EmbeddedResource Include="Web\*.js" LogicalName="Jellyflix.web.%(Filename)%(Extension)" />
@@ -99,13 +109,13 @@ Les modules communiquent aussi par des fonctions globales, toujours vérifiées 
 | Fichier | Rôle |
 |---|---|
 | `src/Injection/` | middleware qui ajoute la balise `<script>` à `index.html` |
-| `src/Bundle/ScriptBundle.cs` | détection des modules et assemblage du bundle |
+| `src/Bundle/ScriptBundle.cs` | détection des modules, ordre des fichiers, modules remplacés, assemblage du bundle |
 | `src/Api/JellyflixController.cs` | `/Jellyflix/client.js` et `/Jellyflix/Modules` |
 | `src/Pages/config.html` | page *Paramètres* du plugin (liste des modules) |
-| `src/Web/10-base.js` | `window.Jellyflix` : réglages, moteur YouTube, registre du panneau ⚙ |
-| `src/Web/20-compat.js` | détection du mode Legacy / Modern (`window.nfLayout`) |
-| `src/Web/30-panel.js` | panneau ⚙, toast, raccourcis, barre au scroll |
-| `src/Web/40-manage.js` | clic droit = menu de gestion natif (`window.nfItemMenu`) |
+| `src/Web/010-base.js` | `window.Jellyflix` : réglages, moteur YouTube, registre du panneau ⚙ |
+| `src/Web/020-compat.js` | détection du mode Legacy / Modern (`window.nfLayout`) |
+| `src/Web/030-panel.js` | panneau ⚙, toast, raccourcis, barre au scroll |
+| `src/Web/040-manage.js` | clic droit = menu de gestion natif (`window.nfItemMenu`) |
 
 ## Compiler
 

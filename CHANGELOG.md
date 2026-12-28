@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.0] - 2026-12-28
+
+- Les scripts de tous les modules sont assemblés ensemble, dans l'ordre du numéro qui commence leur nom (`010-base.js`, `350-player.js`, `900-motion.js`…) : c'est l'ordre exact de l'ancien bundle, et les animations passent bien en dernier.
+- Nouveau plugin **Jellyflix Interface**, qui réunit Intro, Navigation, Accueil, Fiches et Animations. Si les anciens sont encore installés, leurs scripts sont ignorés (propriété `JellyflixReplaces`), avec un avertissement dans le journal et dans la page *Paramètres*.
+- La propriété `JellyflixOrder` des plugins n'est plus utilisée.
+
 ## [1.0.0] - 2026-12-28
 
 - Première version en vrai plugin Jellyfin : remplace l'ancien bundle collé dans JS Injector.

@@ -16,14 +16,17 @@ namespace Jellyflix.Core.Bundle;
 /// <summary>
 /// Assemble en un seul fichier les scripts de tous les plugins Jellyflix installés.
 /// Un plugin Jellyflix est un plugin actif dont la DLL contient des ressources
-/// « Jellyflix.web.*.js ». Son ordre de chargement est lu dans sa propriété publique
-/// « JellyflixOrder » (500 si absente). Le bundle est calculé une fois par démarrage
-/// (installer ou retirer un plugin demande de toute façon un redémarrage).
+/// « Jellyflix.web.*.js ». Tous les fichiers de tous les modules sont triés ensemble
+/// par le numéro qui commence leur nom (010-base.js, 350-player.js, 900-motion.js…).
+/// Un plugin peut déclarer, dans sa propriété publique « JellyflixReplaces », les
+/// anciens modules qu'il remplace : leurs scripts sont alors ignorés.
+/// Le bundle est calculé une fois par démarrage (installer ou retirer un plugin
+/// demande de toute façon un redémarrage).
 /// </summary>
 public sealed class ScriptBundle
 {
     private const string ResourcePrefix = "Jellyflix.web.";
-    private const int DefaultOrder = 500;
+    private const int DefaultNumber = 500;
 
     private readonly IPluginManager _pluginManager;
     private readonly ILogger<ScriptBundle> _logger;
@@ -42,7 +45,7 @@ public sealed class ScriptBundle
     /// <summary>Empreinte du bundle, utilisée pour invalider le cache du navigateur.</summary>
     public string Hash => _built.Value.Hash;
 
-    /// <summary>Modules détectés, dans l'ordre de chargement.</summary>
+    /// <summary>Modules détectés : d'abord ceux qui sont chargés, puis ceux qui sont remplacés.</summary>
     public IReadOnlyList<ModuleInfo> Modules => _built.Value.Modules;
 
     /// <summary>Ajoute la balise script avant &lt;/body&gt; (une seule fois).</summary>
@@ -60,7 +63,7 @@ public sealed class ScriptBundle
 
     private Built Build()
     {
-        var found = new List<(ModuleInfo Info, Assembly Assembly, List<string> Resources)>();
+        var found = new List<Module>();
 
         foreach (LocalPlugin plugin in _pluginManager.Plugins)
         {
@@ -87,40 +90,78 @@ public sealed class ScriptBundle
                 continue;
             }
 
+            string[] files = resources.Select(r => r.Substring(ResourcePrefix.Length)).ToArray();
             var info = new ModuleInfo
             {
                 Key = key,
                 Name = plugin.Name,
                 Version = plugin.Version.ToString(),
-                Order = OrderOf(instance),
-                Files = resources.Select(r => r.Substring(ResourcePrefix.Length)).ToArray()
+                Order = files.Min(NumberOf),
+                Files = files
             };
-            found.Add((info, assembly, resources));
+            found.Add(new Module(info, assembly, resources, ReplacesOf(instance)));
         }
 
-        found.Sort((a, b) =>
+        // Modules remplacés par un autre (par exemple les anciens Intro, Navigation… réunis dans Interface)
+        var replacedBy = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (Module module in found)
         {
-            int c = a.Info.Order.CompareTo(b.Info.Order);
-            return c != 0 ? c : string.CompareOrdinal(a.Info.Key, b.Info.Key);
-        });
+            foreach (string old in module.Replaces.Where(r => r != module.Info.Key))
+            {
+                replacedBy[old] = module.Info.Name;
+            }
+        }
 
-        var modules = found.Select(f => f.Info).ToList();
+        var active = new List<Module>();
+        var replaced = new List<ModuleInfo>();
+        foreach (Module module in found)
+        {
+            if (replacedBy.TryGetValue(module.Info.Key, out string? by))
+            {
+                module.Info.ReplacedBy = by;
+                replaced.Add(module.Info);
+                _logger.LogWarning(
+                    "Jellyflix : {Old} est remplacé par {New}, ses scripts ne sont pas chargés. Désinstallez {Old}.",
+                    module.Info.Name,
+                    by,
+                    module.Info.Name);
+            }
+            else
+            {
+                active.Add(module);
+            }
+        }
+
+        static int CompareModules(ModuleInfo a, ModuleInfo b)
+        {
+            int c = a.Order.CompareTo(b.Order);
+            return c != 0 ? c : string.CompareOrdinal(a.Key, b.Key);
+        }
+
+        var activeInfos = active.Select(m => m.Info).ToList();
+        activeInfos.Sort(CompareModules);
+        replaced.Sort(CompareModules);
+
+        // Tous les fichiers de tous les modules, triés par leur numéro
+        var scripts = active
+            .SelectMany(m => m.Resources.Select(r => (Module: m, Resource: r, File: r.Substring(ResourcePrefix.Length))))
+            .OrderBy(s => NumberOf(s.File))
+            .ThenBy(s => s.Module.Info.Key, StringComparer.Ordinal)
+            .ThenBy(s => s.File, StringComparer.Ordinal)
+            .ToList();
+
         var sb = new StringBuilder();
         sb.Append("/* Jellyflix - scripts assemblés par Jellyflix Core. Ne pas modifier : ce fichier est généré. */\n");
         sb.Append("window.Jellyflix = window.Jellyflix || {};\n");
-        sb.Append("window.Jellyflix.modules = ").Append(JsonSerializer.Serialize(modules)).Append(";\n");
+        sb.Append("window.Jellyflix.modules = ").Append(JsonSerializer.Serialize(activeInfos)).Append(";\n");
 
-        foreach (var (info, assembly, resources) in found)
+        foreach (var (module, resource, file) in scripts)
         {
-            foreach (string resource in resources)
-            {
-                string file = resource.Substring(ResourcePrefix.Length);
-                string code = ReadResource(assembly, resource);
-                string label = info.Key + "/" + file;
-                sb.Append("\n/* ==== ").Append(label).Append(" (").Append(info.Name).Append(' ').Append(info.Version).Append(") ==== */\n");
-                sb.Append("try {\n").Append(code).Append("\n} catch (e) { console.error(\"[Jellyflix] ")
-                    .Append(label).Append("\", e); }\n");
-            }
+            string code = ReadResource(module.Assembly, resource);
+            string label = module.Info.Key + "/" + file;
+            sb.Append("\n/* ==== ").Append(label).Append(" (").Append(module.Info.Name).Append(' ').Append(module.Info.Version).Append(") ==== */\n");
+            sb.Append("try {\n").Append(code).Append("\n} catch (e) { console.error(\"[Jellyflix] ")
+                .Append(label).Append("\", e); }\n");
         }
 
         string script = sb.ToString();
@@ -130,10 +171,22 @@ public sealed class ScriptBundle
 
         _logger.LogInformation(
             "Jellyflix : {Count} module(s) chargé(s) : {Modules}",
-            modules.Count,
-            string.Join(", ", modules.Select(m => m.Name + " " + m.Version)));
+            activeInfos.Count,
+            string.Join(", ", activeInfos.Select(m => m.Name + " " + m.Version)));
 
-        return new Built(script, hash, modules);
+        return new Built(script, hash, activeInfos.Concat(replaced).ToList());
+    }
+
+    /// <summary>Numéro au début du nom de fichier (« 350-player.js » → 350), 500 s'il n'y en a pas.</summary>
+    private static int NumberOf(string file)
+    {
+        int n = 0;
+        while (n < file.Length && char.IsAsciiDigit(file[n]))
+        {
+            n++;
+        }
+
+        return n > 0 && int.TryParse(file.AsSpan(0, n), out int number) ? number : DefaultNumber;
     }
 
     private static string KeyOf(Assembly assembly)
@@ -143,10 +196,12 @@ public sealed class ScriptBundle
         return (dot >= 0 ? name.Substring(dot + 1) : name).ToLowerInvariant();
     }
 
-    private static int OrderOf(IPlugin instance)
+    private static string[] ReplacesOf(IPlugin instance)
     {
-        PropertyInfo? property = instance.GetType().GetProperty("JellyflixOrder", BindingFlags.Public | BindingFlags.Instance);
-        return property?.GetValue(instance) is int order ? order : DefaultOrder;
+        PropertyInfo? property = instance.GetType().GetProperty("JellyflixReplaces", BindingFlags.Public | BindingFlags.Instance);
+        return property?.GetValue(instance) is IEnumerable<string> keys
+            ? keys.Select(k => k.ToLowerInvariant()).ToArray()
+            : [];
     }
 
     private static string ReadResource(Assembly assembly, string name)
@@ -156,6 +211,8 @@ public sealed class ScriptBundle
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();
     }
+
+    private sealed record Module(ModuleInfo Info, Assembly Assembly, List<string> Resources, string[] Replaces);
 
     private sealed record Built(string Script, string Hash, IReadOnlyList<ModuleInfo> Modules);
 }

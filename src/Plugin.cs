@@ -26,9 +26,6 @@ public sealed class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
     public override string Description =>
         "Base de Jellyflix : charge les modules Jellyflix dans le client web et ajoute le panneau de réglages.";
 
-    /// <summary>Ordre de chargement dans le bundle (Core passe en premier).</summary>
-    public int JellyflixOrder => 0;
-
     public IEnumerable<PluginPageInfo> GetPages()
     {
         yield return new PluginPageInfo

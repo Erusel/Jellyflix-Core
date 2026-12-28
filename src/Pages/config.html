@@ -11,7 +11,7 @@
                 <h2 class="sectionTitle">Jellyflix</h2>
                 <p>
                     Jellyflix Core charge automatiquement les scripts de tous les modules Jellyflix installés,
-                    dans l'ordre ci-dessous. Après l'installation ou la suppression d'un module, redémarrez Jellyfin
+                    dans l'ordre du numéro de leurs fichiers. Après l'installation ou la suppression d'un module, redémarrez Jellyfin
                     puis rechargez la page du navigateur.
                 </p>
                 <div id="nfCoreModules" class="paperList" style="padding:.5em 1em">Chargement…</div>
@@ -33,11 +33,13 @@
                     var box = page.querySelector("#nfCoreModules");
                     ApiClient.getJSON(ApiClient.getUrl("Jellyflix/Modules")).then(function (list) {
                         if (!list || !list.length) { box.textContent = "Aucun module détecté."; return; }
-                        box.innerHTML = "<table style='width:100%;border-collapse:collapse'>" +
-                            "<tr style='text-align:left;opacity:.7'><th>Ordre</th><th>Module</th><th>Version</th><th>Fichiers</th></tr>" +
+                        box.innerHTML = "<table style='width:calc(100% + 2.4em);border-collapse:separate;border-spacing:1.2em .3em;margin:0 -1.2em'>" +
+                            "<tr style='text-align:left;opacity:.7'><th>Module</th><th>Version</th><th>Fichiers (chargés dans l'ordre de leur numéro)</th></tr>" +
                             list.map(function (m) {
-                                return "<tr><td>" + esc(m.order) + "</td><td>" + esc(m.name) + "</td><td>" + esc(m.version) +
-                                    "</td><td style='opacity:.7'>" + esc((m.files || []).join(", ")) + "</td></tr>";
+                                var files = m.replacedBy
+                                    ? "<span style='color:#ff6b6b'>remplacé par " + esc(m.replacedBy) + " : non chargé, à désinstaller</span>"
+                                    : esc((m.files || []).join(", "));
+                                return "<tr><td>" + esc(m.name) + "</td><td>" + esc(m.version) + "</td><td style='opacity:.8'>" + files + "</td></tr>";
                             }).join("") + "</table>";
                     }).catch(function () { box.textContent = "Impossible de lire la liste des modules."; });
                 });
