@@ -9,18 +9,18 @@ Jellyflix Core :
 - gère les raccourcis clavier (`/` rechercher, `H` accueil, `?` panneau, plus ceux des modules) et la barre qui devient opaque au scroll ;
 - détecte le mode d'affichage de Jellyfin 12 (`html.nf-modern` / `html.nf-legacy`) ;
 - ouvre le menu de gestion natif de Jellyfin au clic droit (ou appui long) sur les cartes, l'aperçu et la fiche Jellyflix ;
-- fournit aux modules un moteur commun pour les bandes-annonces YouTube sans interface.
+- fournit aux modules un moteur commun pour les bandes-annonces YouTube sans interface ;
+- refait le **lecteur vidéo** façon Netflix : passer l'intro / le générique, épisode suivant, écran de pause, double-clic ±10 s, vitesse, image, sous-titres, minuteur de sommeil, capture, Picture-in-Picture, raccourcis ;
+- ajoute la **cloche des notifications** : films et épisodes ajoutés récemment, alerte quand un média arrive, notification du navigateur en option.
 
 ## Les modules
 
 | Plugin | Contenu |
 |---|---|
-| [Jellyflix Core](https://github.com/Erusel/Jellyflix-Core) | indispensable : chargement des modules, panneau ⚙, raccourcis, clic droit |
+| [Jellyflix Core](https://github.com/Erusel/Jellyflix-Core) | indispensable : chargement des modules, panneau ⚙, raccourcis, clic droit, lecteur vidéo, notifications |
 | [Jellyflix Interface](https://github.com/Erusel/Jellyflix-Interface) | barre de navigation, « Surprends-moi », bandeau d'accueil, Top 10, pages Films / Séries, fiche en fenêtre, aperçu au survol, pastilles qualité, intro, animations |
-| [Jellyflix Lecteur](https://github.com/Erusel/Jellyflix-Lecteur) | lecteur vidéo façon Netflix |
 | [Jellyflix Studio](https://github.com/Erusel/Jellyflix-Studio) | gestionnaire de métadonnées (administrateurs) |
 | [Jellyflix Planning](https://github.com/Erusel/Jellyflix-Planning) | planning des séances entre amis |
-| [Jellyflix Notifications](https://github.com/Erusel/Jellyflix-Notifications) | cloche des nouveautés |
 
 Chaque module est indépendant : installez seulement ceux que vous voulez. Les liens entre modules (lien « Planning » de la barre, crayon « Studio » de la fiche…) n'apparaissent que si le module concerné est installé.
 
@@ -44,7 +44,7 @@ Le style vient du [thème CSS Jellyflix](https://github.com/Erusel/Jellyflix), q
 
 > **Vous utilisiez l'ancien bundle collé dans JS Injector ?** Supprimez-le de JS Injector, sinon tout tourne deux fois. Les réglages de chacun (couleur, options…) sont gardés : ils sont dans le navigateur.
 >
-> **Vous aviez Jellyflix Intro, Navigation, Accueil, Fiches ou Animations (1.0.0) ?** Ils sont réunis dans **Jellyflix Interface**. Installez-le, puis désinstallez les cinq anciens. En attendant, Jellyflix Core 1.1.0 ignore leurs scripts et les signale dans sa page *Paramètres*.
+> **Vous aviez des modules Jellyflix séparés ?** Intro, Navigation, Accueil, Fiches et Animations sont réunis dans **Jellyflix Interface** ; Lecteur et Notifications sont maintenant dans **Jellyflix Core** (1.2.0). Installez Interface, mettez Core à jour, puis désinstallez les anciens. En attendant, Jellyflix Core ignore leurs scripts et les signale dans sa page *Paramètres*.
 
 Compatibilité : Jellyfin **10.11** (zip `.11`) et **12.x** (zip `.12`). Jellyfin choisit tout seul la bonne variante dans le catalogue.
 
@@ -63,9 +63,10 @@ navigateur ──GET /Jellyflix/client.js──▶ scripts de tous les modules, 
   |---|---|---|
   | 010 – 040 | Core | outils, compat, panneau ⚙, clic droit |
   | 100 – 320 | Interface | réglages, intro, navigation, accueil |
-  | 350 | Lecteur | lecteur |
+  | 350 | Core | lecteur |
   | 400 – 420 | Interface | fiche, aperçu, pastilles |
-  | 600 / 700 / 800 | Studio / Planning / Notifications | |
+  | 600 / 700 | Studio / Planning | |
+  | 800 – 810 | Core | notifications |
   | 900 | Interface | animations (en dernier, pour s'appliquer à tout) |
 
 - **Remplacement** : un plugin peut lister dans sa propriété `JellyflixReplaces` les anciens modules qu'il remplace ; s'ils sont encore installés, leurs scripts ne sont pas chargés.
@@ -116,6 +117,9 @@ Les modules communiquent aussi par des fonctions globales, toujours vérifiées 
 | `src/Web/020-compat.js` | détection du mode Legacy / Modern (`window.nfLayout`) |
 | `src/Web/030-panel.js` | panneau ⚙, toast, raccourcis, barre au scroll |
 | `src/Web/040-manage.js` | clic droit = menu de gestion natif (`window.nfItemMenu`) |
+| `src/Web/350-player.js` | le lecteur vidéo (ses réglages sont dans le lecteur lui-même) |
+| `src/Web/800-notif-reglages.js` | option « Notifications de nouveautés » du panneau ⚙ |
+| `src/Web/810-notify.js` | la cloche des notifications (`window.nfNotifRefresh`) |
 
 ## Compiler
 
