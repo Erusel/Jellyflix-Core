@@ -1,0 +1,11 @@
+{
+  "name": "Jellyflix Core",
+  "key": "core",
+  "assembly": "Jellyflix.Core",
+  "guid": "dcad1323-649b-4b52-bdc1-303179689b9e",
+  "owner": "Erusel",
+  "category": "General",
+  "overview": "Base de Jellyflix : charge les modules dans le client web et ajoute le panneau de réglages ⚙",
+  "description": "Indispensable pour tous les modules Jellyflix. Injecte les scripts dans le client web (sans JS Injector), ajoute le panneau ⚙ (couleur d'accent, taille des affiches, options des modules), les raccourcis clavier, la détection du mode Legacy / Modern et le menu de gestion au clic droit.",
+  "order": 0
+}

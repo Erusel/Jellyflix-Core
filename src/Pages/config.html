@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Jellyflix</title>
+</head>
+<body>
+    <div id="JellyflixCorePage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-button">
+        <div data-role="content">
+            <div class="content-primary">
+                <h2 class="sectionTitle">Jellyflix</h2>
+                <p>
+                    Jellyflix Core charge automatiquement les scripts de tous les modules Jellyflix installés,
+                    dans l'ordre ci-dessous. Après l'installation ou la suppression d'un module, redémarrez Jellyfin
+                    puis rechargez la page du navigateur.
+                </p>
+                <div id="nfCoreModules" class="paperList" style="padding:.5em 1em">Chargement…</div>
+                <h3 class="sectionTitle" style="margin-top:1.5em">À savoir</h3>
+                <ul>
+                    <li>Le thème CSS Jellyflix reste nécessaire : collez la ligne d'import dans
+                        <em>Tableau de bord → Général → CSS personnalisé</em>.</li>
+                    <li>Si vous utilisiez l'ancien bundle collé dans JS Injector, supprimez-le : sinon tout tourne deux fois.</li>
+                    <li>Les réglages de chaque utilisateur (couleur, options, raccourcis) se font dans le panneau ⚙ en bas à droite du site.</li>
+                </ul>
+                <p><a is="emby-linkbutton" class="button-link" href="https://github.com/Erusel/Jellyflix-Core" target="_blank" rel="noopener">Documentation sur GitHub</a></p>
+            </div>
+        </div>
+        <script type="text/javascript">
+            (function () {
+                var page = document.querySelector("#JellyflixCorePage");
+                function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+                page.addEventListener("pageshow", function () {
+                    var box = page.querySelector("#nfCoreModules");
+                    ApiClient.getJSON(ApiClient.getUrl("Jellyflix/Modules")).then(function (list) {
+                        if (!list || !list.length) { box.textContent = "Aucun module détecté."; return; }
+                        box.innerHTML = "<table style='width:100%;border-collapse:collapse'>" +
+                            "<tr style='text-align:left;opacity:.7'><th>Ordre</th><th>Module</th><th>Version</th><th>Fichiers</th></tr>" +
+                            list.map(function (m) {
+                                return "<tr><td>" + esc(m.order) + "</td><td>" + esc(m.name) + "</td><td>" + esc(m.version) +
+                                    "</td><td style='opacity:.7'>" + esc((m.files || []).join(", ")) + "</td></tr>";
+                            }).join("") + "</table>";
+                    }).catch(function () { box.textContent = "Impossible de lire la liste des modules."; });
+                });
+            })();
+        </script>
+    </div>
+</body>
+</html>
