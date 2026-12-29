@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.5.1] - 2026-12-29
+
+- **Section Jellyflix du tableau de bord absente en fenêtre étroite et sur mobile.** Quand le menu du tableau de bord se replie derrière le bouton ☰, Jellyfin range ses listes dans une boîte intermédiaire ; la section (Réglages Jellyflix, Miniatures du lecteur, Planning, Studio) n'y était pas ajoutée. Elle apparaît maintenant dans les deux menus, et le menu replié se referme quand on choisit une entrée.
+
 ## [1.5.0] - 2026-12-29
 
 - **Aperçu au survol de la barre de temps** plus grand, comme sur Netflix ou YouTube : sa taille suit celle de l'écran (jusqu'à 320 px de large), un fond s'affiche pendant le chargement de l'image, et les planches de miniatures voisines sont chargées d'avance.

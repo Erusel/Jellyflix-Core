@@ -154,6 +154,13 @@
     return document.body.classList.contains("dashboardDocument") || /^#!?\/(dashboard|metadata|configurationpage)/.test(location.hash);
   }
 
+  // Le menu affiché : celui qui est visible s'il y en a plusieurs (fixe et escamotable).
+  function drawer() {
+    var all = document.querySelectorAll(".MuiDrawer-paper");
+    for (var i = 0; i < all.length; i++) if (all[i].getClientRects().length) return all[i];
+    return all[0] || null;
+  }
+
   function build(paper) {
     // Modèles : une liste native avec sous-titre, et un de ses liens
     var tplList = paper.querySelector("ul.MuiList-subheader:not(#nf-dash)");
@@ -183,6 +190,7 @@
       if (txt) txt.textContent = l.label;
       var rip = a.querySelector(".MuiTouchRipple-root");
       if (rip) rip.innerHTML = "";
+      // Le clic remonte jusqu'au menu : en fenêtre étroite, Jellyfin le referme lui-même.
       a.addEventListener("click", function (e) { e.preventDefault(); l.run(); });
       box.appendChild(li);
     });
@@ -192,17 +200,20 @@
   function render() {
     pending = false;
     var box = document.getElementById("nf-dash");
-    var paper = inDashboard() && document.querySelector(".MuiDrawer-paper");
+    var paper = inDashboard() && drawer();
     if (!paper || !links.length) { if (box) box.remove(); return; }
     var key = links.map(function (l) { return l.id + ":" + l.label; }).join("|");
-    var first = paper.querySelector(":scope > ul.MuiList-root:not(#nf-dash)");
-    if (!first) return;
-    if (box && box.parentNode === paper && box.previousElementSibling === first && box.getAttribute("data-k") === key) return;
+    // Les listes sont posées directement dans le menu (grand écran) ou dans une
+    // boîte intermédiaire (menu escamotable des fenêtres étroites) : on suit la première.
+    var first = paper.querySelector("ul.MuiList-root:not(#nf-dash)");
+    var host = first && first.parentNode;
+    if (!host) return;
+    if (box && box.parentNode === host && box.previousElementSibling === first && box.getAttribute("data-k") === key) return;
     if (box) box.remove();
     box = build(paper);
     if (!box) return;
     box.setAttribute("data-k", key);
-    paper.insertBefore(box, first.nextSibling);   // juste sous le nom du serveur
+    host.insertBefore(box, first.nextSibling);   // juste sous le nom du serveur
   }
 
   var pending = false;
