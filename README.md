@@ -86,7 +86,7 @@ Requêtes :
 
 L'interface du lecteur est celle de Jellyflix, mais c'est le moteur de lecture de Jellyfin qui fait tout le travail (lecture directe ou transcodage, changement de piste, reprise, suivi de lecture). Si ce moteur n'est pas trouvé, ou si l'option *Lecteur Jellyflix* est coupée dans les réglages, le lecteur natif de Jellyfin reste en place.
 
-- barre de progression avec chapitres, mémoire tampon, miniatures au survol (trickplay, ou images des chapitres) ;
+- barre de progression avec chapitres, mémoire tampon et aperçu de l'image au survol. L'aperçu vient des miniatures « trickplay » de Jellyfin, sinon des images des chapitres. Les miniatures sont désactivées par défaut dans Jellyfin : le panneau **Miniatures du lecteur** (tableau de bord, section Jellyflix) les active et lance leur génération ;
 - **Audio et sous-titres** dans un même panneau : langue, codec, canaux, sous-titres forcés ou externes ; taille et décalage des sous-titres ;
 - **Épisodes** : toutes les saisons de la série, progression de chaque épisode ;
 - vitesse de lecture, et réglages : qualité (débit), format de l'image, luminosité / contraste / saturation, minuteur de sommeil ;

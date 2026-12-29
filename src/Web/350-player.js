@@ -194,10 +194,10 @@
   .nfp-tip { position: absolute; bottom: calc(100% + 12px); left: 0; z-index: 3; display: none; flex-direction: column; align-items: center;
     gap: .4rem; transform: translateX(-50%); pointer-events: none; }
   .nfp-seek.hov .nfp-tip, .nfp-seek.drag .nfp-tip { display: flex; }
-  .nfp-tip-img { display: none; width: 240px; height: 135px; border-radius: 4px; background: #000 no-repeat;
+  .nfp-tip-img { display: none; width: 240px; height: 135px; border-radius: 4px; background: #141414 no-repeat;
     box-shadow: 0 0 0 2px rgba(255,255,255,.92), 0 10px 34px rgba(0,0,0,.75); }
   .nfp-tip.img .nfp-tip-img { display: block; }
-  .nfp-tip-ch { max-width: 260px; overflow: hidden; font-size: .88rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis;
+  .nfp-tip-ch { max-width: 320px; overflow: hidden; font-size: .88rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis;
     text-shadow: 0 1px 4px #000; }
   .nfp-tip-ch:empty { display: none; }
   .nfp-tip-t { padding: .12rem .5rem; border-radius: 3px; background: rgba(0,0,0,.72); font-size: .95rem; font-weight: 700;
@@ -971,6 +971,7 @@
       row("tool", "shot", "photo_camera", "Capture d'écran", "<kbd>Maj</kbd> <kbd>S</kbd>") +
       (ui.noPip ? "" : row("tool", "pip", "picture_in_picture_alt", "Picture-in-Picture", "<kbd>P</kbd>")) +
       row("page", "keys", "keyboard", "Raccourcis clavier", "<kbd>?</kbd>") +
+      (trick.admin && cur.item && !cur.trick ? row("trick", 1, "burst_mode", "Miniatures de la barre", "À générer" + icon("chevron_right")) : "") +
       "</div>";
   }
 
@@ -1080,6 +1081,7 @@
       drawPop();
       return;
     }
+    if (k === "trick") { closePop(); if (!isPaused()) call("pause"); openTrick(); return; }
     if (k === "tool") { closePop(); if (v === "shot") shot(); else if (v === "pip") pip(); return; }
     if (k === "ep") { playId(v, parseInt(b.getAttribute("data-pos"), 10) || 0); return; }
   }
@@ -1211,20 +1213,31 @@
     var r = $(".nfp-track").getBoundingClientRect();
     return r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0;
   }
+  // largeur de l'aperçu : comme Netflix ou YouTube, plus grand sur un grand écran
+  function tipW() { return ui.touch ? 176 : Math.round(Math.max(200, Math.min(320, window.innerWidth * 0.18))); }
+  var tilesSeen = {};
+  function preloadTile(T, tile) {
+    if (tile < 0 || tile * T.tw * T.th >= T.count) return;
+    var u = T.url(tile);
+    if (tilesSeen[u]) return;
+    tilesSeen[u] = 1;
+    var im = new Image(); im.src = u;
+  }
   function thumbInto(el, sec, ch) {
-    var T = cur.trick, a = api();
+    var T = cur.trick, a = api(), W = tipW();
+    el.style.width = W + "px";
     if (T) {
       var i = Math.max(0, Math.min(T.count - 1, Math.floor(sec * 1000 / T.interval))), per = T.tw * T.th, tile = Math.floor(i / per), k = i % per;
-      var sc = 240 / T.w, url = 'url("' + T.url(tile) + '")';
+      var sc = W / T.w, url = 'url("' + T.url(tile) + '")';
       el.style.height = Math.round(T.h * sc) + "px";
-      if (el.style.backgroundImage !== url) el.style.backgroundImage = url;
+      if (el.style.backgroundImage !== url) { el.style.backgroundImage = url; preloadTile(T, tile + 1); preloadTile(T, tile - 1); }
       el.style.backgroundSize = (T.tw * T.w * sc) + "px " + (T.th * T.h * sc) + "px";
       el.style.backgroundPosition = -((k % T.tw) * T.w * sc) + "px " + -(Math.floor(k / T.tw) * T.h * sc) + "px";
       return true;
     }
     if (ch && ch.ImageTag && a) {
-      el.style.height = "135px";
-      el.style.backgroundImage = 'url("' + a.getImageUrl(cur.id, { type: "Chapter", index: ch.i, maxWidth: 480, tag: ch.ImageTag }) + '")';
+      el.style.height = Math.round(W * 9 / 16) + "px";
+      el.style.backgroundImage = 'url("' + a.getImageUrl(cur.id, { type: "Chapter", index: ch.i, maxWidth: 640, tag: ch.ImageTag }) + '")';
       el.style.backgroundSize = "cover";
       el.style.backgroundPosition = "center";
       return true;
@@ -1253,7 +1266,7 @@
       $(".nfp-tip-ch").textContent = ch && cur.chapters.length > 1 ? ch.Name || "" : "";
       var img = thumbInto($(".nfp-tip-img"), sec, ch);
       tip.classList.toggle("img", img);
-      var half = img ? 122 : 40;
+      var half = img ? tipW() / 2 + 2 : 40;
       tip.style.left = Math.max(half - 20, Math.min(w - half + 20, hf * w)) + "px";
     }
   }
@@ -1495,6 +1508,7 @@
       ["Tampon", ahead.toFixed(1).replace(".", ",") + " s"],
       ["Vitesse", speedTxt(S.speed)],
       ["Position", fmt(t) + " / " + fmt(dur)],
+      ["Miniatures", cur.trick ? "trickplay " + cur.trick.w + " px" : cur.chapters.some(function (c) { return c.ImageTag; }) ? "images des chapitres" : "aucune (à générer sur le serveur)"],
       ["Fin à", pad(end.getHours()) + ":" + pad(end.getMinutes())]
     ].filter(Boolean);
     el.innerHTML = "<b>Statistiques</b>" + L.map(function (l) { return "<div><span>" + l[0] + "</span>" + esc(l[1]) + "</div>"; }).join("");
@@ -1526,7 +1540,7 @@
 
   /* ---------- Clavier ---------- */
   function onKey(e) {
-    if (!on || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!on || e.ctrlKey || e.metaKey || e.altKey || trickOpen()) return;
     var t = e.target, k = e.key, low = k && k.length === 1 ? k.toLowerCase() : k;
     if (t && (/^(TEXTAREA|SELECT)$/.test(t.tagName) || (t.tagName === "INPUT" && t.type !== "range") || t.isContentEditable)) return;
     if (document.querySelector(".dialogContainer .dialog, .actionSheet")) return;        // une fenêtre de Jellyfin est ouverte
@@ -1563,6 +1577,161 @@
     else activity();
   }
 
+
+  /* ---------- Miniatures de la barre (administrateurs) ----------
+     L'aperçu au survol de la barre vient des images « trickplay » de Jellyfin, désactivées par défaut
+     dans chaque bibliothèque. Ce panneau les active et lance leur génération (tâche planifiée de Jellyfin).
+     Accès : menu du tableau de bord (section Jellyflix), ou réglages du lecteur quand la vidéo n'en a pas. */
+  var trick = { admin: false, uid: null, box: null, poll: 0, libs: [], task: null, busy: false };
+  var VIDEO_LIBS = { movies: "Films", tvshows: "Séries", homevideos: "Vidéos personnelles", musicvideos: "Clips", mixed: "Contenu mixte" };
+  var TASK_STATUS = { Completed: "terminée", Failed: "échec", Cancelled: "arrêtée", Aborted: "interrompue" };
+  var TRICK_CSS = [
+    "#nf-trick { position: fixed; inset: 0; z-index: 1350; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(0,0,0,.72); color: #fff; }",
+    "#nf-trick.on { display: flex; }",
+    "#nf-trick .nft-card { position: relative; width: min(560px, 100%); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.8rem 1.8rem 1.4rem; border-radius: 8px; background: #181818; box-shadow: 0 20px 60px rgba(0,0,0,.7); }",
+    "#nf-trick h2 { margin: 0 2.4rem .6rem 0; font-size: 1.4rem; font-weight: 700; }",
+    "#nf-trick p { margin: 0 0 1rem; color: rgba(255,255,255,.75); font-size: .95rem; line-height: 1.5; }",
+    "#nf-trick .nft-x { position: absolute; top: .8rem; right: .8rem; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: #fff; cursor: pointer; }",
+    "#nf-trick .nft-x:hover { background: rgba(255,255,255,.1); }",
+    "#nf-trick .nft-libs { display: flex; flex-direction: column; margin: 0 0 1.2rem; border-top: 1px solid rgba(255,255,255,.08); }",
+    "#nf-trick .nft-lib { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 0; border: 0; border-bottom: 1px solid rgba(255,255,255,.08); background: none; color: #fff; font: inherit; text-align: left; cursor: pointer; }",
+    "#nf-trick .nft-lib span { display: flex; flex-direction: column; }",
+    "#nf-trick .nft-lib b { font-weight: 600; }",
+    "#nf-trick .nft-lib small { color: rgba(255,255,255,.5); font-size: .8rem; }",
+    "#nf-trick .nft-sw { position: relative; flex: none; width: 40px; height: 22px; border-radius: 11px; background: #4d4d4d; transition: background .2s; }",
+    "#nf-trick .nft-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }",
+    "#nf-trick .nft-lib.on .nft-sw { background: var(--nf-red, #e50914); }",
+    "#nf-trick .nft-lib.on .nft-sw::after { transform: translateX(18px); }",
+    "#nf-trick .nft-bar { height: 4px; margin: 0 0 .6rem; overflow: hidden; border-radius: 2px; background: rgba(255,255,255,.15); }",
+    "#nf-trick .nft-bar i { display: block; height: 100%; background: var(--nf-red, #e50914); transition: width .4s; }",
+    "#nf-trick .nft-acts { display: flex; flex-wrap: wrap; gap: .6rem; margin: .2rem 0 .4rem; }",
+    "#nf-trick .nft-btn { display: inline-flex; align-items: center; gap: .35rem; padding: .55rem 1.2rem; border: 0; border-radius: 4px; background: rgba(109,109,110,.7); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }",
+    "#nf-trick .nft-btn.go { background: #fff; color: #000; }",
+    "#nf-trick .nft-btn:disabled { opacity: .45; cursor: default; }",
+    "#nf-trick .nft-btn .material-icons { font-size: 1.3rem; }",
+    "#nf-trick .nft-hint { color: rgba(255,255,255,.5); font-size: .8rem; }",
+    "#nf-trick .nft-note { margin: 1rem 0 0; color: rgba(255,255,255,.5); font-size: .82rem; }",
+    "#nf-trick button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }"
+  ].join("\n");
+  function trickAdmin() {
+    var a = api(), u = a && a.getCurrentUserId && a.getCurrentUserId();
+    if (!u || u === trick.uid || !a.getCurrentUser) return;
+    trick.uid = u; trick.admin = false;
+    Promise.resolve(a.getCurrentUser()).then(function (usr) {
+      if (trick.uid !== u) return;
+      trick.admin = !!(usr && usr.Policy && usr.Policy.IsAdministrator);
+      if (trick.admin && J.dashboard) J.dashboard.link({ id: "nfp-dash-trick", label: "Miniatures du lecteur", icon: "burst_mode", order: 20, run: openTrick });
+    }).catch(function () { trick.uid = null; });
+  }
+  function trickOpen() { return !!(trick.box && trick.box.classList.contains("on")); }
+  function openTrick() {
+    if (!api() || !trick.admin) return;
+    if (!trick.box) {
+      var st = document.createElement("style");
+      st.id = "nf-trick-style";
+      st.textContent = TRICK_CSS;
+      document.head.appendChild(st);
+      trick.box = document.createElement("div");
+      trick.box.id = "nf-trick";
+      trick.box.setAttribute("role", "dialog");
+      trick.box.setAttribute("aria-modal", "true");
+      trick.box.setAttribute("aria-label", "Miniatures du lecteur");
+      document.body.appendChild(trick.box);
+      trick.box.addEventListener("click", onTrickClick);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && trickOpen()) { e.preventDefault(); e.stopImmediatePropagation(); closeTrick(); }
+      }, true);
+    }
+    trick.box.innerHTML = '<div class="nft-card"><p>Chargement…</p></div>';
+    trick.box.classList.add("on");
+    loadTrick();
+    clearInterval(trick.poll);
+    trick.poll = setInterval(function () { if (trickOpen()) loadTask(); else clearInterval(trick.poll); }, 2500);
+  }
+  function closeTrick() {
+    if (trick.box) { trick.box.classList.remove("on"); trick.box.innerHTML = ""; }
+    clearInterval(trick.poll);
+    // la vidéo en cours a peut-être reçu ses miniatures entre-temps
+    var a = api(), id = cur.id;
+    if (on && id && !cur.trick && a) a.getItem(a.getCurrentUserId(), id).then(function (full) { if (cur.id === id) cur.trick = trickOf(full); }).catch(function () {});
+  }
+  function taskOf(list) { return (list || []).filter(function (x) { return x.Key === "RefreshTrickplayImages"; })[0] || null; }
+  function loadTrick() {
+    var a = api();
+    Promise.all([a.getJSON(a.getUrl("Library/VirtualFolders")), a.getJSON(a.getUrl("ScheduledTasks"))]).then(function (r) {
+      trick.libs = (r[0] || []).filter(function (l) { return VIDEO_LIBS[l.CollectionType || "mixed"]; });
+      trick.task = taskOf(r[1]);
+      if (trickOpen()) drawTrick();
+    }).catch(function () {
+      if (trickOpen()) trick.box.innerHTML = '<div class="nft-card"><p>Impossible de lire les bibliothèques du serveur.</p><div class="nft-acts"><button type="button" class="nft-btn" data-t="close">Fermer</button></div></div>';
+    });
+  }
+  function loadTask() {
+    var a = api();
+    a.getJSON(a.getUrl("ScheduledTasks")).then(function (l) { trick.task = taskOf(l); drawTask(); }).catch(function () {});
+  }
+  function libOn(l) { return !!(l.LibraryOptions && l.LibraryOptions.EnableTrickplayImageExtraction); }
+  function drawTrick() {
+    trick.box.innerHTML = '<div class="nft-card">' +
+      '<button type="button" class="nft-x" data-t="close" aria-label="Fermer">' + icon("close") + "</button>" +
+      "<h2>Miniatures de la barre de lecture</h2>" +
+      "<p>Au survol de la barre de temps, le lecteur montre l'image du moment visé, comme sur Netflix ou YouTube. " +
+      "Jellyfin doit d'abord fabriquer ces miniatures (« trickplay ») pour chaque vidéo : activez-les pour vos bibliothèques, puis lancez la génération.</p>" +
+      '<div class="nft-libs">' + (trick.libs.length ? trick.libs.map(function (l) {
+        var isOn = libOn(l), kind = VIDEO_LIBS[l.CollectionType || "mixed"];
+        return '<button type="button" class="nft-lib' + (isOn ? " on" : "") + '" data-t="lib" data-id="' + escA(l.ItemId) + '" role="switch" aria-checked="' + isOn + '">' +
+          "<span><b>" + esc(l.Name) + "</b>" + (kind.toLowerCase() !== String(l.Name).toLowerCase() ? "<small>" + kind + "</small>" : "") + '</span><i class="nft-sw"></i></button>';
+      }).join("") : "<p>Aucune bibliothèque de vidéos.</p>") + "</div>" +
+      '<div class="nft-task"></div>' +
+      '<p class="nft-note">La première génération est longue : chaque vidéo est parcourue en entier (plus rapide avec l\'accélération matérielle). ' +
+      "Ensuite, les vidéos ajoutées sont traitées pendant les analyses de la bibliothèque.</p></div>";
+    drawTask();
+  }
+  function drawTask() {
+    var el = trick.box && trick.box.querySelector(".nft-task");
+    if (!el) return;
+    var tk = trick.task, anyOn = trick.libs.some(libOn);
+    if (!tk) { el.innerHTML = "<p>Tâche « Générer les images trickplay » introuvable sur ce serveur.</p>"; return; }
+    var running = tk.State === "Running" || tk.State === "Cancelling", pct = Math.round(tk.CurrentProgressPercentage || 0), last = tk.LastExecutionResult, txt;
+    if (running) txt = tk.State === "Cancelling" ? "Arrêt en cours…" : "Génération en cours : <b>" + pct + " %</b>";
+    else if (last && last.EndTimeUtc) {
+      txt = "Dernière génération : " + esc(new Date(last.EndTimeUtc).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })) +
+        (last.Status && last.Status !== "Completed" ? " (" + (TASK_STATUS[last.Status] || esc(last.Status)) + ")" : "");
+    } else txt = "Génération jamais lancée.";
+    el.innerHTML = (running ? '<div class="nft-bar"><i style="width:' + pct + '%"></i></div>' : "") + "<p>" + txt + "</p>" +
+      '<div class="nft-acts">' + (running ? '<button type="button" class="nft-btn" data-t="stop">' + icon("stop") + "Arrêter</button>" :
+        '<button type="button" class="nft-btn go" data-t="run"' + (anyOn ? "" : " disabled") + ">" + icon("play_arrow") + "Lancer la génération</button>") +
+      '<button type="button" class="nft-btn" data-t="close">Fermer</button></div>' +
+      (anyOn || running ? "" : '<small class="nft-hint">Activez au moins une bibliothèque.</small>');
+  }
+  function onTrickClick(e) {
+    if (e.target === trick.box) { closeTrick(); return; }
+    var b = e.target.closest("[data-t]"), a = api();
+    if (!b || !a) return;
+    var k = b.getAttribute("data-t");
+    if (k === "close") { closeTrick(); return; }
+    if (trick.busy) return;
+    if (k === "lib") {
+      var l = trick.libs.filter(function (x) { return x.ItemId === b.getAttribute("data-id"); })[0];
+      if (!l) return;
+      var now = !libOn(l), opts = Object.assign({}, l.LibraryOptions, { EnableTrickplayImageExtraction: now, ExtractTrickplayImagesDuringLibraryScan: now });
+      trick.busy = true;
+      b.classList.toggle("on", now);
+      b.setAttribute("aria-checked", String(now));
+      Promise.resolve(a.ajax({ type: "POST", url: a.getUrl("Library/VirtualFolders/LibraryOptions"), data: JSON.stringify({ Id: l.ItemId, LibraryOptions: opts }), contentType: "application/json" }))
+        .then(function () { l.LibraryOptions = opts; })
+        .catch(function () { b.classList.toggle("on", !now); b.setAttribute("aria-checked", String(!now)); if (J.toast) J.toast("Réglage non enregistré"); })
+        .then(function () { trick.busy = false; drawTask(); });
+      return;
+    }
+    if ((k === "run" || k === "stop") && trick.task) {
+      trick.busy = true;
+      Promise.resolve(a.ajax({ type: k === "run" ? "POST" : "DELETE", url: a.getUrl("ScheduledTasks/Running/" + trick.task.Id) }))
+        .catch(function () { if (J.toast) J.toast(k === "run" ? "Impossible de lancer la génération" : "Impossible d'arrêter la génération"); })
+        .then(function () { trick.busy = false; setTimeout(loadTask, 500); });
+    }
+  }
+
   /* ---------- Mise en route ---------- */
   function activate() {
     build();
@@ -1589,6 +1758,7 @@
   function tick() {
     var inP = inPlayer();
     document.body.classList.toggle("nf-video", inP);
+    trickAdmin();
     var want = inP && flagOn("nf_player") && !!findPM();
     if (want && !on) activate();
     else if (!want && on) deactivate();
@@ -1619,5 +1789,5 @@
   setInterval(tick, 250);
 
   // pour les autres modules et les tests
-  window.nfPlayer = { active: function () { return on; }, engine: findPM, help: help, state: function () { return { auto: auto, cur: cur, ui: ui, S: S }; } };
+  window.nfPlayer = { active: function () { return on; }, engine: findPM, help: help, thumbnails: openTrick, state: function () { return { auto: auto, cur: cur, ui: ui, S: S }; } };
 })();

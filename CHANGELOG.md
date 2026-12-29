@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0] - 2026-12-29
+
+- **Aperçu au survol de la barre de temps** plus grand, comme sur Netflix ou YouTube : sa taille suit celle de l'écran (jusqu'à 320 px de large), un fond s'affiche pendant le chargement de l'image, et les planches de miniatures voisines sont chargées d'avance.
+- Nouveau panneau **Miniatures du lecteur** (administrateurs) pour fabriquer ces aperçus. Jellyfin les tire de ses images « trickplay », désactivées par défaut dans chaque bibliothèque. Le panneau les active bibliothèque par bibliothèque, lance ou arrête leur génération et en suit l'avancement. On l'ouvre depuis le menu du tableau de bord (section Jellyflix), ou depuis les réglages du lecteur quand la vidéo n'a pas encore de miniatures.
+- Statistiques du lecteur (touche **I**) : ligne « Miniatures », qui indique d'où vient l'aperçu (trickplay, images des chapitres, ou aucun).
+
 ## [1.4.0] - 2026-12-29
 
 - **Nouveau lecteur.** L'interface Jellyflix remplace entièrement les commandes de Jellyfin, au lieu de retoucher la barre native, et pilote directement le moteur de lecture de Jellyfin. Fini les contrôles qui disparaissent, les boutons en double, la barre qui ne suit plus après la 2e vidéo. Si le moteur n'est pas trouvé, ou si l'option *Lecteur Jellyflix* est coupée, le lecteur natif reste en place.
