@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.4.0] - 2026-12-29
+
+- **Nouveau lecteur.** L'interface Jellyflix remplace entièrement les commandes de Jellyfin, au lieu de retoucher la barre native, et pilote directement le moteur de lecture de Jellyfin. Fini les contrôles qui disparaissent, les boutons en double, la barre qui ne suit plus après la 2e vidéo. Si le moteur n'est pas trouvé, ou si l'option *Lecteur Jellyflix* est coupée, le lecteur natif reste en place.
+- Barre de progression : chapitres, mémoire tampon, miniatures au survol (trickplay, ou images des chapitres), temps restant ou durée totale au clic.
+- Panneau **Audio et sous-titres** : toutes les pistes avec langue, codec et canaux ; sous-titres forcés, externes, malentendants ; taille et décalage des sous-titres.
+- Panneau **Épisodes** : saisons de la série, progression de chaque épisode, épisode en cours.
+- Panneau **Vitesse**, et **Réglages** : qualité (débit maximal, ou Auto), format de l'image, luminosité / contraste / saturation, minuteur de sommeil (durée, ou fin de l'épisode), options, capture, Picture-in-Picture, raccourcis.
+- **Épisode suivant** : carte au début du générique (segment ou chapitre « Générique »), lancement après 12 s ; bouton dans la barre avec aperçu au survol. Après 3 épisodes enchaînés sans rien toucher, « Vous regardez toujours ? » avant le suivant.
+- **Passer l'intro / le résumé / le générique** : segments de Jellyfin, sinon chapitres nommés.
+- Les sous-titres remontent au-dessus des commandes quand elles sont affichées ; plus petits sur téléphone en portrait.
+- Tactile : commandes au centre, deux taps sur un côté = ±10 s (on peut enchaîner), panneaux en bas de l'écran.
+- Nouveaux raccourcis : **C** (sous-titres), **Z** (format), **N** (suivant), **G** (réglages), **?** (aide), Début / Fin.
+- Nouvelles options dans la carte **Lecteur** de la page Réglages : *Lecteur Jellyflix*, *« Vous regardez toujours ? »*, *Écran de pause*.
+- API : `Jellyflix.settings.toggle` accepte `def: false` (interrupteur coupé par défaut) ; `window.nfPlayer`.
+
 ## [1.3.2] - 2026-12-29
 
 - **Cadre gris autour des vignettes** : la page Réglages (1.3.0) utilisait les classes `.nf-card` et `.nf-btn`, déjà prises par les cartes des rangées et les boutons du bandeau. Les vignettes paysage avaient donc une marge et un fond gris, et les boutons Lecture / Plus d'infos du bandeau recevaient aussi des règles de la page Réglages. Les classes de la page Réglages sont renommées (`.nf-scard`, `.nf-sbtn`).

@@ -315,7 +315,7 @@
     // Options des modules, une carte par groupe
     groupsOf(L.toggles).forEach(function (g) {
       h += '<section class="nf-scard"><h3>' + J.esc(g[0]) + "</h3>" + g[1].map(function (t) {
-        var on = J.flag(t.key, "1") !== "0";
+        var on = J.flag(t.key, t.def === false ? "0" : "1") !== "0";
         return '<label class="nf-tg"><span class="nf-tg-t"><b>' + t.label + (t.reload === false ? "" : '<span class="nf-tg-later" title="S\'applique en quittant les réglages">au rechargement</span>') + "</b>" +
           (t.desc ? "<small>" + t.desc + "</small>" : "") + '</span><input type="checkbox" data-k="' + J.esc(t.key) + '"' + (on ? " checked" : "") + '><span class="nf-sw2" aria-hidden="true"></span></label>';
       }).join("") + "</section>";

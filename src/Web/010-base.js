@@ -86,9 +86,10 @@
   J.yt = { id: ytId, frame: ytFrame, cmd: ytCmd, size: ytSize };
 
   /* ---------- Registre de la page Réglages (Réglages Jellyfin → Jellyflix) ----------
-     toggle   : { key, label, desc, group, order, reload }  interrupteur ; group = titre de la carte
+     toggle   : { key, label, desc, group, order, reload, def }  interrupteur ; group = titre de la carte
                 (« Fonctions » par défaut), desc = texte d'aide ; reload: false = s'applique tout de suite,
-                sinon au moment où l'on quitte les réglages (la page est rechargée)
+                sinon au moment où l'on quitte les réglages (la page est rechargée) ; def: false = désactivé
+                tant que l'utilisateur n'y a pas touché (sinon activé)
      button   : { id, label, order, onClick }  bouton de la carte « Raccourcis »
      shortcut : { key, label, order, run }     touche clavier (affichée dans « Raccourcis clavier »)
      Une clé déjà enregistrée par un autre module est ignorée.

@@ -12,7 +12,7 @@ Jellyflix Core :
 - détecte le mode d'affichage de Jellyfin 12 (`html.nf-modern` / `html.nf-legacy`) ;
 - ouvre le menu de gestion natif de Jellyfin au clic droit (ou appui long) sur les cartes, l'aperçu et la fiche Jellyflix ;
 - fournit aux modules un moteur commun pour les bandes-annonces YouTube sans interface ;
-- refait le **lecteur vidéo** façon Netflix : passer l'intro / le générique, épisode suivant, écran de pause, double-clic ±10 s, vitesse, image, sous-titres, minuteur de sommeil, capture, Picture-in-Picture, raccourcis ;
+- remplace le **lecteur vidéo** par une interface façon Netflix (détails plus bas) ;
 - ajoute la **cloche des notifications** : films et épisodes ajoutés récemment, alerte quand un média arrive, notification du navigateur en option.
 
 ## Les modules
@@ -82,6 +82,24 @@ Requêtes :
 | `GET /Jellyflix/client.js` | tout le monde (aussi la page de connexion) | le bundle de scripts |
 | `GET /Jellyflix/Modules` | administrateurs | modules détectés, y compris ceux qui sont remplacés (aussi visibles dans *Extensions → Jellyflix Core → Paramètres*) |
 
+## Le lecteur
+
+L'interface du lecteur est celle de Jellyflix, mais c'est le moteur de lecture de Jellyfin qui fait tout le travail (lecture directe ou transcodage, changement de piste, reprise, suivi de lecture). Si ce moteur n'est pas trouvé, ou si l'option *Lecteur Jellyflix* est coupée dans les réglages, le lecteur natif de Jellyfin reste en place.
+
+- barre de progression avec chapitres, mémoire tampon, miniatures au survol (trickplay, ou images des chapitres) ;
+- **Audio et sous-titres** dans un même panneau : langue, codec, canaux, sous-titres forcés ou externes ; taille et décalage des sous-titres ;
+- **Épisodes** : toutes les saisons de la série, progression de chaque épisode ;
+- vitesse de lecture, et réglages : qualité (débit), format de l'image, luminosité / contraste / saturation, minuteur de sommeil ;
+- **Passer l'intro / le résumé / le générique** (segments de Jellyfin, ou chapitres nommés), automatiquement si vous le voulez ;
+- **Épisode suivant** : carte au début du générique, lancement automatique après 12 s ; après 3 épisodes sans rien toucher, « Vous regardez toujours ? » ;
+- écran « Vous regardez » après 5 s de pause, statistiques de lecture (touche **I**), capture d'écran, Picture-in-Picture ;
+- les sous-titres remontent au-dessus des commandes quand elles sont affichées ;
+- souris : clic = lecture / pause, double-clic sur un côté = ±10 s, au centre = plein écran ;
+- tactile : un tap montre les commandes, deux taps sur un côté = ±10 s (on peut enchaîner), panneaux en bas de l'écran ;
+- clavier : Espace / K, ← → / J L, ↑ ↓, M, F, S (passer), N (suivant), C (sous-titres), [ ] \ (vitesse), Z (format), 0 à 9, I, P, Maj + S, G (réglages), ? (tous les raccourcis).
+
+Les options du lecteur (lecteur Jellyflix, passer l'intro automatiquement, enchaîner les épisodes, « Vous regardez toujours ? », écran de pause) sont dans la carte **Lecteur** de la page Réglages.
+
 ## Écrire un module
 
 1. Un plugin Jellyfin classique, qui hérite de `BasePlugin<PluginConfiguration>` (la version sans configuration ne s'initialise pas dans Jellyfin).
@@ -101,14 +119,14 @@ Requêtes :
 | `Jellyflix.api()` / `Jellyflix.esc(texte)` | client Jellyfin (`window.ApiClient`), échappement HTML |
 | `Jellyflix.toast("…")` | petit message en bas de l'écran |
 | `Jellyflix.yt.id / frame / cmd / size` | bandes-annonces YouTube sans interface |
-| `Jellyflix.settings.toggle({ key, label, desc, group, order, reload })` | interrupteur de la page Réglages, rangé dans la carte `group` (`reload: false` = s'applique sans recharger la page) |
+| `Jellyflix.settings.toggle({ key, label, desc, group, order, reload, def })` | interrupteur de la page Réglages, rangé dans la carte `group` (`reload: false` = s'applique sans recharger la page, `def: false` = coupé par défaut) |
 | `Jellyflix.settings.button({ id, label, order, onClick })` | bouton de la carte « Raccourcis » de la page Réglages |
 | `Jellyflix.settings.shortcut({ key, label, order, run })` | raccourci clavier (listé dans la page Réglages) |
 | `Jellyflix.settings.open()` | ouvre la page Réglages |
 | `Jellyflix.appearance` | couleur d'accent et taille des affiches : `accent()`, `setAccent(c)`, `density()`, `setDensity(d)` |
 | `Jellyflix.dashboard.link({ id, label, icon, order, run })` | entrée de la section « Jellyflix » du menu du tableau de bord (`icon` : nom Material Icons) |
 
-Les modules communiquent aussi par des fonctions globales, toujours vérifiées avant usage : `nfLayout`, `nfPlayIntro`, `nfStopIntro`, `nfRandom`, `nfHero`, `nfOpenModal`, `nfCloseModal`, `nfPlay`, `nfClosePop`, `nfItemMenu`, `nfStudio`, `nfPlanning`, `nfNotifRefresh`.
+Les modules communiquent aussi par des fonctions globales, toujours vérifiées avant usage : `nfLayout`, `nfPlayIntro`, `nfStopIntro`, `nfRandom`, `nfHero`, `nfOpenModal`, `nfCloseModal`, `nfPlay`, `nfClosePop`, `nfItemMenu`, `nfStudio`, `nfPlanning`, `nfNotifRefresh`, `nfPlayer`.
 
 ## Fichiers
 
@@ -124,7 +142,7 @@ Les modules communiquent aussi par des fonctions globales, toujours vérifiées 
 | `src/Web/040-manage.js` | clic droit = menu de gestion natif (`window.nfItemMenu`) |
 | `src/Web/050-reglages.js` | page Réglages, menu latéral des pages de réglages, barre « Sauvegarder » |
 | `src/Web/060-tableau.js` | section « Jellyflix » du tableau de bord (`Jellyflix.dashboard`), couleurs du thème sur l'administration |
-| `src/Web/350-player.js` | le lecteur vidéo (ses réglages sont dans le lecteur lui-même) |
+| `src/Web/350-player.js` | le lecteur vidéo : interface Jellyflix sur le moteur de lecture de Jellyfin |
 | `src/Web/800-notif-reglages.js` | option « Cloche des nouveautés » de la page Réglages |
 | `src/Web/810-notify.js` | la cloche des notifications (`window.nfNotifRefresh`) |
 
