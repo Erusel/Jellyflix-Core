@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.3.2] - 2026-12-29
+
+- **Cadre gris autour des vignettes** : la page Réglages (1.3.0) utilisait les classes `.nf-card` et `.nf-btn`, déjà prises par les cartes des rangées et les boutons du bandeau. Les vignettes paysage avaient donc une marge et un fond gris, et les boutons Lecture / Plus d'infos du bandeau recevaient aussi des règles de la page Réglages. Les classes de la page Réglages sont renommées (`.nf-scard`, `.nf-sbtn`).
+
 ## [1.3.1] - 2026-12-29
 
 - **Lecteur : contrôles qui manquaient.** Jellyfin 12 garde plusieurs pages lecteur en mémoire (une seule affichée). Dès la 2e vidéo sans recharger la page, la barre de progression et les boutons Jellyflix restaient accrochés à l'ancienne page, cachée. Le lecteur vise maintenant toujours la page affichée.

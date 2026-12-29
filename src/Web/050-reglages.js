@@ -90,24 +90,24 @@
   .nf-set-who h1 { margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nf-set-who p { margin: .3rem 0 0; color: var(--nfs-dim); font-size: .92rem; }
   .nf-set-acts { display: flex; gap: .6rem; flex-wrap: wrap; }
-  .nf-btn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .55rem 1.05rem; border: 0; border-radius: 4px;
+  .nf-sbtn { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; padding: .55rem 1.05rem; border: 0; border-radius: 4px;
     background: #fff; color: #000 !important; font: inherit; font-size: .88rem; font-weight: 700; text-decoration: none !important; cursor: pointer;
     transition: background .15s, transform .1s; white-space: nowrap; }
-  .nf-btn:hover { background: rgba(255,255,255,.78); }
-  .nf-btn:active { transform: scale(.97); }
-  .nf-btn.ghost { background: rgba(109,109,110,.45); color: #fff !important; }
-  .nf-btn.ghost:hover { background: rgba(109,109,110,.7); }
-  .nf-btn .material-icons { font-size: 1.15rem; }
+  .nf-sbtn:hover { background: rgba(255,255,255,.78); }
+  .nf-sbtn:active { transform: scale(.97); }
+  .nf-sbtn.ghost { background: rgba(109,109,110,.45); color: #fff !important; }
+  .nf-sbtn.ghost:hover { background: rgba(109,109,110,.7); }
+  .nf-sbtn .material-icons { font-size: 1.15rem; }
 
   .nf-set-title { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; margin: 0 0 1rem; }
   .nf-set-title h2 { margin: 0; font-family: var(--nf-font-display, "Bebas Neue", Impact, sans-serif); font-size: 2.1rem; font-weight: 400;
     letter-spacing: 1.5px; color: var(--nfs-red); line-height: 1; }
   .nf-set-title span { color: var(--nfs-muted); font-size: .88rem; }
 
-  .nf-card { margin: 0 0 1.1rem; padding: 1.35rem 1.5rem; border: 1px solid var(--nfs-border); border-radius: 10px; background: var(--nfs-surface); }
-  .nf-card > h3 { margin: 0 0 .9rem; font-size: 1.05rem; font-weight: 700; }
+  .nf-scard { margin: 0 0 1.1rem; padding: 1.35rem 1.5rem; border: 1px solid var(--nfs-border); border-radius: 10px; background: var(--nfs-surface); }
+  .nf-scard > h3 { margin: 0 0 .9rem; font-size: 1.05rem; font-weight: 700; }
   .nf-field { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: .75rem 0; border-top: 1px solid var(--nfs-border); }
-  .nf-card > h3 + .nf-field, .nf-card > h3 + .nf-tg { border-top: 0; padding-top: .2rem; }
+  .nf-scard > h3 + .nf-field, .nf-scard > h3 + .nf-tg { border-top: 0; padding-top: .2rem; }
   .nf-field-t b, .nf-tg-t b { display: block; font-size: .95rem; font-weight: 600; }
   .nf-field-t small, .nf-tg-t small { display: block; margin-top: .2rem; color: var(--nfs-muted); font-size: .82rem; line-height: 1.4; }
 
@@ -187,12 +187,12 @@
     .nf-set-head .nf-av { width: 64px; height: 64px; font-size: 1.7rem; }
     .nf-set-who h1 { font-size: 1.5rem; }
     .nf-set-acts { width: 100%; }
-    .nf-set-acts .nf-btn { flex: 1; }
-    .nf-card { padding: 1.1rem 1.1rem; }
+    .nf-set-acts .nf-sbtn { flex: 1; }
+    .nf-scard { padding: 1.1rem 1.1rem; }
     .nf-field { flex-direction: column; align-items: flex-start; gap: .7rem; }
     .nf-swatches { justify-content: flex-start; }
   }
-  @media (hover: none) and (pointer: coarse) { .nf-card-keys { display: none; } }
+  @media (hover: none) and (pointer: coarse) { .nf-scard-keys { display: none; } }
   `;
   var st = document.createElement("style");
   st.id = "nf-settings-style";
@@ -294,8 +294,8 @@
     var name = (user && user.Name) || "", srv = serverName();
     var h = '<div class="nf-set-head">' + avatarHtml(84) + '<div class="nf-set-who"><h1>' + J.esc(name) + "</h1><p>" +
       (isAdmin() ? "Administrateur" : "Profil") + (srv ? " · " + J.esc(srv) : "") + '</p></div><div class="nf-set-acts">' +
-      '<a class="nf-btn" href="' + href(PAGES[1]) + '"><span class="material-icons" aria-hidden="true">edit</span>Modifier le profil</a>' +
-      '<button type="button" class="nf-btn ghost" data-a="logout"><span class="material-icons" aria-hidden="true">exit_to_app</span>Se déconnecter</button></div></div>';
+      '<a class="nf-sbtn" href="' + href(PAGES[1]) + '"><span class="material-icons" aria-hidden="true">edit</span>Modifier le profil</a>' +
+      '<button type="button" class="nf-sbtn ghost" data-a="logout"><span class="material-icons" aria-hidden="true">exit_to_app</span>Se déconnecter</button></div></div>';
 
     h += '<nav class="nf-set-mnav" aria-label="Réglages">' + navHtml(null, true) + "</nav>";
 
@@ -303,7 +303,7 @@
 
     // Apparence
     var cur = A.accent(), known = A.accents.some(function (x) { return x[1] === cur; });
-    h += '<section class="nf-card"><h3>Apparence</h3><div class="nf-field"><div class="nf-field-t"><b>Couleur d\'accent</b><small>Logo, boutons, liens actifs et barres de progression</small></div><div class="nf-swatches">' +
+    h += '<section class="nf-scard"><h3>Apparence</h3><div class="nf-field"><div class="nf-field-t"><b>Couleur d\'accent</b><small>Logo, boutons, liens actifs et barres de progression</small></div><div class="nf-swatches">' +
       A.accents.map(function (x) {
         return '<button type="button" class="nf-sw' + (x[1] === cur ? " on" : "") + '" data-c="' + x[1] + '" title="' + x[0] + '" aria-label="' + x[0] + '" style="background:' + x[1] + '"></button>';
       }).join("") +
@@ -314,7 +314,7 @@
 
     // Options des modules, une carte par groupe
     groupsOf(L.toggles).forEach(function (g) {
-      h += '<section class="nf-card"><h3>' + J.esc(g[0]) + "</h3>" + g[1].map(function (t) {
+      h += '<section class="nf-scard"><h3>' + J.esc(g[0]) + "</h3>" + g[1].map(function (t) {
         var on = J.flag(t.key, "1") !== "0";
         return '<label class="nf-tg"><span class="nf-tg-t"><b>' + t.label + (t.reload === false ? "" : '<span class="nf-tg-later" title="S\'applique en quittant les réglages">au rechargement</span>') + "</b>" +
           (t.desc ? "<small>" + t.desc + "</small>" : "") + '</span><input type="checkbox" data-k="' + J.esc(t.key) + '"' + (on ? " checked" : "") + '><span class="nf-sw2" aria-hidden="true"></span></label>';
@@ -322,12 +322,12 @@
     });
 
     if (L.buttons.length) {
-      h += '<section class="nf-card"><h3>Raccourcis</h3><div class="nf-acts">' + L.buttons.map(function (b) {
+      h += '<section class="nf-scard"><h3>Raccourcis</h3><div class="nf-acts">' + L.buttons.map(function (b) {
         return '<button type="button" class="nf-act" data-b="' + J.esc(b.id) + '">' + b.label + "</button>";
       }).join("") + "</div></section>";
     }
     if (L.shortcuts.length) {
-      h += '<section class="nf-card nf-card-keys"><h3>Raccourcis clavier</h3><div class="nf-keys">' + L.shortcuts.map(function (s) {
+      h += '<section class="nf-scard nf-scard-keys"><h3>Raccourcis clavier</h3><div class="nf-keys">' + L.shortcuts.map(function (s) {
         return "<div><kbd>" + J.esc(s.key) + "</kbd>" + s.label + "</div>";
       }).join("") + "</div></section>";
     }
@@ -377,7 +377,7 @@
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "nf-set-apply";
-      bar.innerHTML = "<span>Certains changements s'appliqueront en quittant les réglages.</span><button type='button' class='nf-btn'>Appliquer maintenant</button>";
+      bar.innerHTML = "<span>Certains changements s'appliqueront en quittant les réglages.</span><button type='button' class='nf-sbtn'>Appliquer maintenant</button>";
       bar.querySelector("button").addEventListener("click", function () { location.reload(); });
       document.body.appendChild(bar);
     }
@@ -449,7 +449,7 @@
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "nf-savebar";
-      bar.innerHTML = "<span>Modifications non enregistrées</span><button type='button' class='nf-btn'>Sauvegarder</button>";
+      bar.innerHTML = "<span>Modifications non enregistrées</span><button type='button' class='nf-sbtn'>Sauvegarder</button>";
       bar.querySelector("button").addEventListener("click", function () {
         if (saveBtn && document.contains(saveBtn)) saveBtn.click();
         formDirty = false;
