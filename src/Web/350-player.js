@@ -23,6 +23,13 @@
   };
   function api() { return window.ApiClient; }
   function vid() { return document.querySelector("video.htmlvideoplayer") || document.querySelector("video"); }
+  // Jellyfin 12 garde plusieurs pages lecteur en mémoire (une seule visible) : on vise toujours la page affichée
+  function osdPage() {
+    var ps = document.querySelectorAll("#videoOsdPage");
+    for (var i = ps.length - 1; i >= 0; i--) if (!ps[i].classList.contains("hide")) return ps[i];
+    return document;
+  }
+  function osdQ(sel) { return osdPage().querySelector(sel); }
   function inPlayer() { return /^#\/video/.test(location.hash); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function fmt(s) {
@@ -170,7 +177,8 @@
   body.nfp-nextup .videoOsdBottom, body.nfp-nextup .videoOsdBottom.videoOsdBottom-hidden {
     opacity: 1 !important; visibility: visible !important; transform: none !important; pointer-events: auto !important; }
   /* barre de progression Jellyflix */
-  body.nf-video .nfp-native-seek { display: none !important; }
+  /* la barre native ne s'efface que si celle de Jellyflix est bien juste à côté : il reste toujours une barre */
+  body.nf-video .nfp-native-seek:has(+ .nfp-seek) { display: none !important; }
   .nfp-seek { position: relative; flex: 1 1 auto; min-width: 0; width: 100%; height: 26px; display: flex; align-items: center; cursor: pointer;
     touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; margin: .2rem 0; outline: none; }
   .nfp-seek-track { position: relative; width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.28); transition: height .15s; }
@@ -344,7 +352,7 @@
   function mountBar() {
     if (!root) return;
     var bar = document.getElementById("nfp-bar") || makeBar();
-    var host = document.querySelector(".videoOsdBottom .buttons");
+    var host = osdQ(".videoOsdBottom .buttons");
     if (host) {
       if (bar.parentNode !== host) {
         var ref = host.querySelector(".btnVideoOsdSettings");
@@ -641,7 +649,7 @@
     var n = cur.next;
     nextState.went = cur.id;
     hideNext();
-    var btn = document.querySelector(".btnNextTrack:not(.hide), .btnNext:not(.hide)");
+    var btn = osdQ(".btnNextTrack:not(.hide), .btnNext:not(.hide)");
     if (btn && !btn.disabled) { btn.click(); return; }
     if (!n) { toast("Impossible de passer au suivant"); return; }
     var a = api();
@@ -741,9 +749,9 @@
      Le curseur natif ne se faisait pas glisser : on affiche notre propre barre à sa place.
      La position vient du curseur natif (toujours juste, même en transcodage) et la recherche
      passe par lui (événement « change » écouté par Jellyfin) : la lecture reste gérée par Jellyfin. */
-  var seek = { el: null, native: null, drag: false, f: 0, hoverF: -1, pid: null };
+  var sk = { el: null, native: null, drag: false, f: 0, hoverF: -1, pid: null };
 
-  function nativeSlider() { return document.querySelector(".videoOsdBottom .osdPositionSlider"); }
+  function nativeSlider() { return osdQ(".videoOsdBottom .osdPositionSlider"); }
   function nativeFrac(n) {
     var min = parseFloat(n.min) || 0, max = parseFloat(n.max);
     if (isNaN(max) || max <= min) max = 100;
@@ -759,40 +767,40 @@
     var n = nativeSlider();
     if (!n) return;
     var box = n.closest(".sliderContainer") || n.parentElement;
-    if (!seek.el) {
-      seek.el = document.createElement("div");
-      seek.el.className = "nfp-seek";
-      seek.el.innerHTML = '<div class="nfp-seek-track"><i class="nfp-seek-hov"></i><i class="nfp-seek-fill"></i>' +
+    if (!sk.el) {
+      sk.el = document.createElement("div");
+      sk.el.className = "nfp-seek";
+      sk.el.innerHTML = '<div class="nfp-seek-track"><i class="nfp-seek-hov"></i><i class="nfp-seek-fill"></i>' +
         '<span class="nfp-seek-thumb"></span></div><span class="nfp-seek-tip"></span>';
-      bindSeek(seek.el);
+      bindSeek(sk.el);
     }
-    seek.native = n;
-    if (seek.el.parentNode !== box.parentNode || seek.el.previousSibling !== box) box.parentNode.insertBefore(seek.el, box.nextSibling);
+    sk.native = n;
+    if (sk.el.parentNode !== box.parentNode || sk.el.previousSibling !== box) box.parentNode.insertBefore(sk.el, box.nextSibling);
     box.classList.add("nfp-native-seek");
   }
 
   function seekFracAt(e) {
-    var r = seek.el.querySelector(".nfp-seek-track").getBoundingClientRect();
+    var r = sk.el.querySelector(".nfp-seek-track").getBoundingClientRect();
     return r.width ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0;
   }
   function paintSeek() {
-    if (!seek.el || !seek.native) return;
-    var f = seek.drag ? seek.f : nativeFrac(seek.native);
-    seek.el.querySelector(".nfp-seek-fill").style.width = (f * 100) + "%";
-    seek.el.querySelector(".nfp-seek-thumb").style.left = (f * 100) + "%";
-    var hf = seek.drag ? seek.f : seek.hoverF;
-    var hov = seek.el.querySelector(".nfp-seek-hov"), tip = seek.el.querySelector(".nfp-seek-tip");
+    if (!sk.el || !sk.native) return;
+    var f = sk.drag ? sk.f : nativeFrac(sk.native);
+    sk.el.querySelector(".nfp-seek-fill").style.width = (f * 100) + "%";
+    sk.el.querySelector(".nfp-seek-thumb").style.left = (f * 100) + "%";
+    var hf = sk.drag ? sk.f : sk.hoverF;
+    var hov = sk.el.querySelector(".nfp-seek-hov"), tip = sk.el.querySelector(".nfp-seek-tip");
     if (hf >= 0) {
       hov.style.width = (hf * 100) + "%";
       var tot = totalSec();
       tip.textContent = tot ? fmt(hf * tot) : Math.round(hf * 100) + " %";
       tip.style.left = (hf * 100) + "%";
-      seek.el.classList.add("hov");
-    } else seek.el.classList.remove("hov");
-    seek.el.classList.toggle("drag", seek.drag);
+      sk.el.classList.add("hov");
+    } else sk.el.classList.remove("hov");
+    sk.el.classList.toggle("drag", sk.drag);
   }
   function commitSeek(f) {
-    var n = seek.native;
+    var n = sk.native;
     if (n) {
       var min = parseFloat(n.min) || 0, max = parseFloat(n.max);
       if (isNaN(max) || max <= min) max = 100;
@@ -809,33 +817,33 @@
       if (e.pointerType === "mouse" && e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
-      seek.drag = true;
-      seek.pid = e.pointerId;
-      seek.f = seekFracAt(e);
+      sk.drag = true;
+      sk.pid = e.pointerId;
+      sk.f = seekFracAt(e);
       try { el.setPointerCapture(e.pointerId); } catch (x) {}
       document.body.classList.add("nfp-dragging");
       paintSeek();
     });
     el.addEventListener("pointermove", function (e) {
-      if (seek.drag && e.pointerId === seek.pid) seek.f = seekFracAt(e);
-      else if (e.pointerType === "mouse") seek.hoverF = seekFracAt(e);
+      if (sk.drag && e.pointerId === sk.pid) sk.f = seekFracAt(e);
+      else if (e.pointerType === "mouse") sk.hoverF = seekFracAt(e);
       paintSeek();
       wake();
     });
-    el.addEventListener("pointerleave", function () { if (!seek.drag) { seek.hoverF = -1; paintSeek(); } });
+    el.addEventListener("pointerleave", function () { if (!sk.drag) { sk.hoverF = -1; paintSeek(); } });
     function end(e) {
-      if (!seek.drag || (e.pointerId != null && e.pointerId !== seek.pid)) return;
-      seek.drag = false;
-      try { el.releasePointerCapture(seek.pid); } catch (x) {}
+      if (!sk.drag || (e.pointerId != null && e.pointerId !== sk.pid)) return;
+      sk.drag = false;
+      try { el.releasePointerCapture(sk.pid); } catch (x) {}
       document.body.classList.remove("nfp-dragging");
-      if (e.type !== "pointercancel" || seek.f >= 0) commitSeek(seek.f);
-      seek.hoverF = e.pointerType === "mouse" ? seekFracAt(e) : -1;
+      if (e.type !== "pointercancel" || sk.f >= 0) commitSeek(sk.f);
+      sk.hoverF = e.pointerType === "mouse" ? seekFracAt(e) : -1;
       paintSeek();
       wake();
     }
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
-    el.addEventListener("lostpointercapture", function (e) { if (seek.drag) end(e); });
+    el.addEventListener("lostpointercapture", function (e) { if (sk.drag) end(e); });
     // clavier : flèches sur la barre
     el.tabIndex = 0;
     el.addEventListener("keydown", function (e) {
@@ -851,7 +859,7 @@
   /* ---------- Carte « Épisode suivant » / « Passer » collées juste au-dessus de la barre du bas ---------- */
   function anchorOverOsd() {
     if (!inPlayer() || !root) return;
-    var osd = document.querySelector(".videoOsdBottom");
+    var osd = osdQ(".videoOsdBottom");
     var r = osd ? osd.getBoundingClientRect() : null;
     // haut réel de la barre (sa zone de dégradé est transparente : on vise la ligne des contrôles)
     var ctrl = osd && (osd.querySelector(".osdControls") || osd);

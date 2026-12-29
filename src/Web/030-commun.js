@@ -98,6 +98,7 @@
       if (el.tagName === "SCRIPT" || el.tagName === "STYLE" || el.tagName === "TEMPLATE") continue;
       var cs = getComputedStyle(el);
       if (cs.position !== "fixed" || cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) continue;
+      if (cs.pointerEvents === "none") continue;   // calque transparent aux clics (ex. calque du lecteur) : ne bloque rien
       if (!/(auto|scroll)/.test(cs.overflowY) && !(parseInt(cs.zIndex, 10) >= 900)) continue;
       var r = el.getBoundingClientRect();
       if (r.width >= w * 0.9 && r.height >= h * 0.9) return true;

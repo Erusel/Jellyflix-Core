@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1] - 2026-12-29
+
+- **Lecteur : contrôles qui manquaient.** Jellyfin 12 garde plusieurs pages lecteur en mémoire (une seule affichée). Dès la 2e vidéo sans recharger la page, la barre de progression et les boutons Jellyflix restaient accrochés à l'ancienne page, cachée. Le lecteur vise maintenant toujours la page affichée.
+- La barre de progression de Jellyfin n'est masquée que si celle de Jellyflix est bien à côté : il reste toujours une barre.
+- Double-clic sur les côtés, double tape et touches **J** / **L** (±10 s) : ils ne faisaient rien (erreur « seek is not a function », une variable portait le même nom que la fonction).
+- Le calque du lecteur, transparent aux clics, ne bloque plus le défilement de la page.
+
 ## [1.3.0] - 2026-12-28
 
 - **Page Réglages refaite** : le bouton ⚙ en bas à droite disparaît. Les réglages Jellyflix sont maintenant dans la page Réglages de Jellyfin (menu du compte → Réglages, ou touche **?**) : profil en tête (photo, « Modifier le profil », « Se déconnecter »), couleur d'accent, taille des affiches, puis les options des modules en cartes (Accueil, Fiches, Navigation, Intro, Notifications…), avec une description pour chacune.
